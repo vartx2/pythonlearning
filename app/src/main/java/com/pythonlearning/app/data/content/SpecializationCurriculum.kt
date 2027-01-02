@@ -73,13 +73,8 @@ private fun lesson(
     estimatedMinutes = 18,
     prerequisites = listOf("conditions-if-else"),
     blocks = listOf(
-        LessonBlock.Explanation("Разберём концепцию", explanation),
-        LessonBlock.CodeExample("Пример на Python", code, output, codeExplanation),
-        LessonBlock.CommonMistake(
-            "Скопировать пример и считать, что тема уже освоена.",
-            "Измени входные значения, предскажи новый результат и проверь, как ведёт себя программа на граничных случаях."
-        ),
-        LessonBlock.KeyPoint("Не просто запоминай код: попробуй изменить значения и предсказать результат.")
+        LessonBlock.Explanation(title, explanation),
+        LessonBlock.CodeExample("Разбор на практике", code, output, codeExplanation)
     ),
     exercises = listOf(
         Exercise.SingleChoice(
