@@ -20,7 +20,7 @@ fun Course.withSpecialization(specialization: Specialization): Course {
         Specialization.SECURITY -> securityLessons()
     }
     val sequencedLessons = lessons.mapIndexed { index, item ->
-        item.copy(prerequisites = listOf(if (index == 0) "conditions-if-else" else lessons[index - 1].id))
+        item.copy(prerequisites = listOf(if (index == 0) "core-exceptions" else lessons[index - 1].id))
     }
     val module = LearningModule(
         id = "specialization-${specialization.id}",
@@ -37,7 +37,7 @@ fun Course.withSpecialization(specialization: Specialization): Course {
             Specialization.SECURITY -> "Безопасная разработка"
         },
         description = "Специализированные уроки после общего фундамента Python.",
-        stage = 2,
+        stage = 3,
         lessons = sequencedLessons
     )
     return copy(
@@ -45,7 +45,7 @@ fun Course.withSpecialization(specialization: Specialization): Course {
         title = if (specialization == Specialization.CORE) "Python с нуля до уверенного уровня" else "Python · ${specialization.title}",
         description = "Общий фундамент Python и отдельная программа выбранного направления.",
         specializationId = specialization.id,
-        modules = modules + module
+        modules = modules + SharedPythonCurriculum.module + module
     )
 }
 
