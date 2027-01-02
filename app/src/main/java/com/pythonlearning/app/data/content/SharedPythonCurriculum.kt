@@ -156,13 +156,9 @@ object SharedPythonCurriculum {
         estimatedMinutes = 15,
         prerequisites = emptyList(),
         blocks = listOf(
-            LessonBlock.Explanation("Разберём тему", explanation),
-            LessonBlock.CodeExample("Пример на Python", code, output, codeExplanation),
-            LessonBlock.CommonMistake(
-                "Запомнить пример, но не понимать, почему он работает.",
-                "Измени входные значения, предскажи результат до запуска и проверь граничные случаи."
-            ),
-            LessonBlock.KeyPoint("Сначала объясни своими словами, что делает каждая строка, затем переходи к следующей теме.")
+            LessonBlock.Explanation(title, explanation),
+            LessonBlock.CodeExample("Разбор на данных", code, output, codeExplanation),
+            LessonBlock.KeyPoint("Проверь понимание: измени входные данные и заранее предскажи новый результат.")
         ),
         exercises = listOf(
             Exercise.SingleChoice(
@@ -172,13 +168,44 @@ object SharedPythonCurriculum {
                 correctOptionId = correct,
                 explanation = answerExplanation
             ),
-            Exercise.PredictOutput(
-                id = "$id-output",
-                instruction = "Предскажи вывод примера, не запуская код.",
-                code = code,
-                acceptedOutputs = listOf(output),
-                explanation = codeExplanation
-            )
+            buildAppliedExercise(id, code, output, codeExplanation)
         )
     )
+
+private fun buildAppliedExercise(id: String, code: String, output: String, explanation: String): Exercise {
+    val firstLine = code.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val parts = firstLine.split(Regex("\\s+")).filter { it.isNotBlank() }
+    val distractors = listOf("==", ":", "[", "]", "None", "return", "while", ";", "lambda", "break")
+    val tokens = (parts + distractors).distinct().take(8)
+    val brokenLine = when {
+        firstLine.contains("=") -> firstLine.replaceFirst("=", "==")
+        firstLine.contains("(") -> firstLine.replaceFirst("(", "[")
+        firstLine.contains(":") -> firstLine.replaceFirst(":", "")
+        firstLine.startsWith("import ") -> firstLine.replaceFirst("import", "improt")
+        else -> "$firstLine #"
+    }
+    return when (Math.floorMod(id.hashCode(), 3)) {
+        0 -> Exercise.BuildCode(
+            id = "$id-build",
+            instruction = "Собери первую строку кода для этой задачи. Лишние блоки не подходят.",
+            tokens = tokens,
+            acceptedSolutions = listOf(parts),
+            explanation = "Правильная строка: $firstLine"
+        )
+        1 -> Exercise.FindError(
+            id = "$id-fix",
+            instruction = "Исправь ошибку и введи правильную строку целиком.",
+            code = brokenLine,
+            acceptedFixes = listOf(firstLine),
+            explanation = "Исправленная строка: $firstLine. $explanation"
+        )
+        else -> Exercise.PredictOutput(
+            id = "$id-output",
+            instruction = "Проследи выполнение программы и укажи точный вывод.",
+            code = code,
+            acceptedOutputs = listOf(output),
+            explanation = explanation
+        )
+    }
+}
 }
