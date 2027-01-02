@@ -605,9 +605,17 @@ private fun LessonScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = {
-                                    val current = answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }.toMutableSet()
-                                    if (selected) current.remove(option.id) else current.add(option.id)
-                                    answers[exercise.id] = current.sorted().joinToString(",")
+                                    if (!completed) {
+                                        val current = answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }.toMutableSet()
+                                        if (selected) current.remove(option.id) else current.add(option.id)
+                                        val answer = current.sorted().joinToString(",")
+                                        answers[exercise.id] = answer
+                                        if (current.isNotEmpty()) {
+                                            val correct = AnswerChecker.check(exercise, answer)
+                                            checked[exercise.id] = correct
+                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
+                                        } else checked.remove(exercise.id)
+                                    }
                                 },
                                 label = { Text(option.text) },
                                 modifier = Modifier.fillMaxWidth()
@@ -654,16 +662,18 @@ private fun LessonScreen(
                         )
                     }
                 }
-                Button(
-                    onClick = {
-                        val answer = answers[exercise.id].orEmpty()
-                        val correct = AnswerChecker.check(exercise, answer)
-                        checked[exercise.id] = correct
-                        scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
-                    },
-                    enabled = !answers[exercise.id].isNullOrBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Проверить ответ") }
+                if (exercise !is Exercise.SingleChoice && exercise !is Exercise.MultipleChoice) {
+                    Button(
+                        onClick = {
+                            val answer = answers[exercise.id].orEmpty()
+                            val correct = AnswerChecker.check(exercise, answer)
+                            checked[exercise.id] = correct
+                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
+                        },
+                        enabled = !answers[exercise.id].isNullOrBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Проверить") }
+                }
                 checked[exercise.id]?.let { correct ->
                     Text(
                         if (correct) "Верно. ${exercise.explanation}" else "Пока неверно. ${exercise.explanation}",
@@ -687,4 +697,10 @@ private fun LessonScreen(
         modifier = Modifier.fillMaxWidth()
     ) { Text("Завершить урок") }
     resultMessage?.let { Text(it, color = Muted, fontWeight = FontWeight.SemiBold) }
+    if (completed) {
+        Button(
+            onClick = if (hasNextLesson) onNextLesson else onBack,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (hasNextLesson) "Следующий урок →" else "Вернуться к карте") }
+    }
 }
