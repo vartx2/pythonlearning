@@ -515,22 +515,42 @@ private fun LessonScreen(
                         ) { Text(option.text) }
                     }
                     is Exercise.MultipleChoice -> {
-                        Text("Введи ID правильных вариантов через запятую.", color = Muted)
-                        OutlinedTextField(
-                            value = answers[exercise.id].orEmpty(),
-                            onValueChange = { answers[exercise.id] = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Например: a, c") }
-                        )
+                        Text("Выбери все подходящие варианты.", color = Muted)
+                        exercise.options.forEach { option ->
+                            val selected = option.id in answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    val current = answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }.toMutableSet()
+                                    if (selected) current.remove(option.id) else current.add(option.id)
+                                    answers[exercise.id] = current.sorted().joinToString(",")
+                                },
+                                label = { Text(option.text) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                     is Exercise.BuildCode -> {
-                        Text("Доступные блоки: ${exercise.tokens.joinToString("  ")}", color = Muted)
-                        OutlinedTextField(
-                            value = answers[exercise.id].orEmpty(),
-                            onValueChange = { answers[exercise.id] = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("Собери код, разделяя блоки символом |") }
+                        Text("Нажимай на блоки в нужном порядке.", color = Muted)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            exercise.tokens.forEachIndexed { tokenIndex, token ->
+                                OutlinedButton(
+                                    onClick = {
+                                        val current = answers[exercise.id].orEmpty()
+                                        answers[exercise.id] = if (current.isBlank()) token else "$current|$token"
+                                    }
+                                ) { Text(token) }
+                            }
+                        }
+                        Text(
+                            answers[exercise.id].orEmpty().split("|").filter { it.isNotBlank() }.joinToString(" "),
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        TextButton(onClick = { answers[exercise.id] = "" }) { Text("Очистить сборку") }
                     }
                     is Exercise.PredictOutput -> {
                         Text(exercise.code, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
