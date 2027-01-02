@@ -57,25 +57,35 @@ interface ProgressDao {
     @Query("SELECT COUNT(*) FROM lesson_progress WHERE completed = 1")
     fun observeCompletedLessonCount(): Flow<Int>
 
-    @Query("""
-        INSERT INTO study_days(dateKey, studyMinutes, lastActivityAtEpochMillis)
-        VALUES(:dateKey, 0, :timestamp)
-        ON CONFLICT(dateKey) DO UPDATE SET
-            lastActivityAtEpochMillis = MAX(study_days.lastActivityAtEpochMillis, excluded.lastActivityAtEpochMillis)
-    """)
-    suspend fun touchStudyDay(dateKey: String, timestamp: Long)
+    @Query("SELECT * FROM study_days WHERE dateKey = :dateKey LIMIT 1")
+    suspend fun getStudyDayOnce(dateKey: String): StudyDayEntity?
 
-    @Query("""
-        INSERT INTO study_days(dateKey, studyMinutes, lastActivityAtEpochMillis)
-        VALUES(:dateKey, :minutes, :timestamp)
-        ON CONFLICT(dateKey) DO UPDATE SET
-            studyMinutes = study_days.studyMinutes + excluded.studyMinutes,
-            lastActivityAtEpochMillis = MAX(study_days.lastActivityAtEpochMillis, excluded.lastActivityAtEpochMillis)
-    """)
-    suspend fun addStudyMinutes(dateKey: String, minutes: Int, timestamp: Long)
+    @Upsert
+    suspend fun saveStudyDay(day: StudyDayEntity)
 
     @Query("SELECT * FROM study_days ORDER BY dateKey")
     fun observeStudyDays(): Flow<List<StudyDayEntity>>
+
+    @Transaction
+    suspend fun touchStudyDay(dateKey: String, timestamp: Long) {
+        val current = getStudyDayOnce(dateKey)
+        saveStudyDay(
+            (current ?: StudyDayEntity(dateKey, 0, timestamp)).copy(
+                lastActivityAtEpochMillis = maxOf(current?.lastActivityAtEpochMillis ?: timestamp, timestamp)
+            )
+        )
+    }
+
+    @Transaction
+    suspend fun addStudyMinutes(dateKey: String, minutes: Int, timestamp: Long) {
+        val current = getStudyDayOnce(dateKey)
+        saveStudyDay(
+            (current ?: StudyDayEntity(dateKey, 0, timestamp)).copy(
+                studyMinutes = (current?.studyMinutes ?: 0) + minutes,
+                lastActivityAtEpochMillis = maxOf(current?.lastActivityAtEpochMillis ?: timestamp, timestamp)
+            )
+        )
+    }
 
     @Transaction
     suspend fun insertAttemptAndTouchDay(attempt: ExerciseAttemptEntity, dateKey: String) {
