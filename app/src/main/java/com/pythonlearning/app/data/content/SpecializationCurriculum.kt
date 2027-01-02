@@ -70,6 +70,10 @@ private fun lesson(
     blocks = listOf(
         LessonBlock.Explanation("Разберём концепцию", explanation),
         LessonBlock.CodeExample("Пример на Python", code, output, codeExplanation),
+        LessonBlock.CommonMistake(
+            "Скопировать пример и считать, что тема уже освоена.",
+            "Измени входные значения, предскажи новый результат и проверь, как ведёт себя программа на граничных случаях."
+        ),
         LessonBlock.KeyPoint("Не просто запоминай код: попробуй изменить значения и предсказать результат.")
     ),
     exercises = listOf(
