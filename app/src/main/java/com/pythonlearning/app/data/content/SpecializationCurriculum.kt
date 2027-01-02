@@ -20,7 +20,12 @@ fun Course.withSpecialization(specialization: Specialization): Course {
         Specialization.SECURITY -> securityLessons()
     }
     val sequencedLessons = lessons.mapIndexed { index, item ->
-        item.copy(prerequisites = listOf(if (index == 0) "core-exceptions" else lessons[index - 1].id))
+        val example = item.blocks.filterIsInstance<LessonBlock.CodeExample>().first()
+        val applied = buildAppliedExercise(item.id, example.code, example.expectedOutput, example.explanation, index % 3)
+        item.copy(
+            prerequisites = listOf(if (index == 0) "core-exceptions" else lessons[index - 1].id),
+            exercises = item.exercises.dropLast(1) + applied
+        )
     }
     val module = LearningModule(
         id = "specialization-${specialization.id}",
@@ -88,7 +93,7 @@ private fun lesson(
     )
 )
 
-private fun buildAppliedExercise(id: String, code: String, output: String, explanation: String): Exercise {
+private fun buildAppliedExercise(id: String, code: String, output: String, explanation: String, variant: Int = Math.floorMod(id.hashCode(), 3)): Exercise {
     val firstLine = code.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
     val parts = firstLine.split(Regex("\\s+")).filter { it.isNotBlank() }
     val distractors = listOf("==", ":", "[", "]", "None", "return", "while", ";", "lambda", "break")
@@ -100,7 +105,7 @@ private fun buildAppliedExercise(id: String, code: String, output: String, expla
         firstLine.startsWith("import ") -> firstLine.replaceFirst("import", "improt")
         else -> "$firstLine #"
     }
-    return when (Math.floorMod(id.hashCode(), 3)) {
+    return when (variant) {
         0 -> Exercise.BuildCode(
             id = "$id-build",
             instruction = "Собери первую строку кода для этой задачи. Лишние блоки не подходят.",
