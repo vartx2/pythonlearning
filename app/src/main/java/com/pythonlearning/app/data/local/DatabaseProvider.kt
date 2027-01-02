@@ -12,6 +12,9 @@ object DatabaseProvider {
                 context.applicationContext,
                 ProgressDatabase::class.java,
                 "pythonlearning.db"
-            ).build().also { instance = it }
+            )
+                .fallbackToDestructiveMigration()
+                .build()
+                .also { instance = it }
         }
 }

@@ -9,6 +9,8 @@ interface ProgressRepository {
     fun observeLesson(lessonId: String): Flow<LessonProgressEntity?>
     fun observeCompletedLessonCount(): Flow<Int>
     fun observeAttempts(lessonId: String): Flow<List<ExerciseAttemptEntity>>
+    fun observeLearningStatistics(): Flow<LearningStatistics>
     suspend fun recordAttempt(exerciseId: String, lessonId: String, answer: String, correct: Boolean)
     suspend fun saveLessonResult(lessonId: String, scorePercent: Int, passPercent: Int = 80): Boolean
+    suspend fun recordStudyMinutes(minutes: Int)
 }
