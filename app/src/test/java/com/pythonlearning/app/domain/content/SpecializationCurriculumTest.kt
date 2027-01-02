@@ -22,7 +22,7 @@ class SpecializationCurriculumTest {
             )
             assertEquals(3, course.modules.size)
             assertEquals(9, course.modules[1].lessons.size)
-            assertEquals(3, course.modules[2].lessons.size)
+            assertEquals(if (specialization == Specialization.GAMES) 6 else 3, course.modules[2].lessons.size)
         }
     }
 
