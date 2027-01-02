@@ -18,6 +18,8 @@ interface ProgressDao {
     fun observeAllLessonProgress(): Flow<List<LessonProgressEntity>>
     @Query("SELECT * FROM lesson_progress WHERE lessonId = :lessonId LIMIT 1")
     fun observeLessonProgress(lessonId: String): Flow<LessonProgressEntity?>
+    @Query("SELECT * FROM lesson_progress WHERE lessonId = :lessonId LIMIT 1")
+    suspend fun getLessonProgressOnce(lessonId: String): LessonProgressEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveLessonProgress(progress: LessonProgressEntity)
     @Insert
