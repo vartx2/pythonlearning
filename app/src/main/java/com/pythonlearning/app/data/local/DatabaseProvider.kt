@@ -13,7 +13,7 @@ object DatabaseProvider {
                 ProgressDatabase::class.java,
                 "pythonlearning.db"
             )
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_1_2)
                 .build()
                 .also { instance = it }
         }
