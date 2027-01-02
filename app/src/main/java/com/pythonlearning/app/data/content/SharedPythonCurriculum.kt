@@ -53,7 +53,7 @@ object SharedPythonCurriculum {
                 answerExplanation = "dict — словарь, в котором ключ используется для получения связанного с ним значения."
             ),
             lesson(
-                id = "core-functions",
+                id = "core-functions-foundation",
                 title = "Функции, параметры и return",
                 goal = "Создавать повторно используемые блоки кода и возвращать результаты.",
                 explanation = "def объявляет функцию. Параметры получают данные при вызове. return возвращает результат вызывающему коду; print лишь показывает информацию на экране и не заменяет return.",
