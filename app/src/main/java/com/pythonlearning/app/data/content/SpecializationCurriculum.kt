@@ -38,7 +38,7 @@ fun Course.withSpecialization(specialization: Specialization): Course {
         },
         description = "Специализированные уроки после общего фундамента Python.",
         stage = 2,
-        lessons = lessons
+        lessons = sequencedLessons
     )
     return copy(
         id = "python-${specialization.id}",
