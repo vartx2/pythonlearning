@@ -1,28 +1,326 @@
 package com.pythonlearning.app
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.pythonlearning.app.data.content.StarterCourse
+import com.pythonlearning.app.data.local.DatabaseProvider
+import com.pythonlearning.app.data.local.RoomProgressRepository
+import com.pythonlearning.app.domain.answer.AnswerChecker
+import com.pythonlearning.app.domain.model.*
+import com.pythonlearning.app.domain.progress.*
+import kotlinx.coroutines.launch
 
-/** Temporary bootstrap only; product UI design follows after the foundation. */
+private val AppBackground = Color(0xFF101214)
+private val Panel = Color(0xFF1B1F22)
+private val Accent = Color(0xFFE5E8E8)
+private val Muted = Color(0xFFA8B0B3)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val repository = RoomProgressRepository(DatabaseProvider.get(applicationContext).progressDao())
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize(), color = Color(0xFF101314), contentColor = Color(0xFFF2F3F3)) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("PythonLearning · foundation")
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Accent,
+                    onPrimary = Color(0xFF101214),
+                    background = AppBackground,
+                    surface = Panel,
+                    onSurface = Accent,
+                    onBackground = Accent,
+                    secondary = Color(0xFFB7C1C4)
+                )
+            ) {
+                LearningApp(repository)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LearningApp(repository: RoomProgressRepository) {
+    val savedProgress by repository.observeAllLessons().collectAsState(initial = emptyList())
+    val statistics by repository.observeLearningStatistics().collectAsState(initial = LearningStatistics())
+    val scope = rememberCoroutineScope()
+    var selectedTab by remember { mutableStateOf("Карта") }
+    var selectedLessonId by remember { mutableStateOf<String?>(null) }
+
+    val course = StarterCourse.course
+    val snapshots = savedProgress.associate { it.lessonId to LessonProgressSnapshot(it.completed, it.bestScore) }
+    val summary = remember(savedProgress) { CourseProgression.evaluate(course, snapshots) }
+    val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
+    val selectedLesson = course.modules.flatMap { it.lessons }.firstOrNull { it.id == selectedLessonId }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = AppBackground) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            if (selectedLesson != null) {
+                LessonScreen(
+                    lesson = selectedLesson,
+                    repository = repository,
+                    onBack = { selectedLessonId = null }
+                )
+            } else {
+                Text("PYTHONLEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("Твой путь в Python", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("От первых команд до настоящих проектов.", color = Muted)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("Карта", "Статистика", "Достижения").forEach { tab ->
+                        FilterChip(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            label = { Text(tab) }
+                        )
+                    }
+                }
+                when (selectedTab) {
+                    "Карта" -> CourseMap(
+                        summary = summary,
+                        onOpenLesson = { selectedLessonId = it }
+                    )
+                    "Статистика" -> StatisticsScreen(statistics)
+                    "Достижения" -> AchievementsScreen(statistics)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Учебный фундамент · версия 0.1", color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun CourseMap(summary: CourseProgressSummary, onOpenLesson: (String) -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Python с нуля", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("${summary.completedLessons} из ${summary.totalLessons} уроков завершено", color = Muted)
+            LinearProgressIndicator(
+                progress = { summary.progressPercent / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = Accent,
+                trackColor = Color(0xFF394044)
+            )
+            Text("${summary.progressPercent}% курса", color = Muted, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+    summary.modules.forEachIndexed { index, module ->
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("ЭТАП ${index + 1} · ${module.moduleId}", color = Muted, style = MaterialTheme.typography.labelMedium)
+            module.lessons.forEach { lesson ->
+                val title = when (lesson.lessonId) {
+                    "what-is-programming" -> "Что такое программирование"
+                    "first-print" -> "Первая команда print()"
+                    else -> lesson.lessonId
+                }
+                val status = when (lesson.availability) {
+                    LessonAvailability.LOCKED -> "Закрыт"
+                    LessonAvailability.AVAILABLE -> "Можно начать"
+                    LessonAvailability.COMPLETED -> "Завершён · ${lesson.bestScore}%"
+                    LessonAvailability.MASTERED -> "Освоен · ${lesson.bestScore}%"
+                }
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(title, fontWeight = FontWeight.SemiBold)
+                            Text(status, color = Muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Button(
+                            onClick = { onOpenLesson(lesson.lessonId) },
+                            enabled = lesson.availability != LessonAvailability.LOCKED
+                        ) { Text(if (lesson.availability == LessonAvailability.LOCKED) "Закрыт" else "Открыть") }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StatisticsScreen(stats: LearningStatistics) {
+    Text("Твоя статистика", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    val values = listOf(
+        "Завершено уроков" to stats.completedLessons.toString(),
+        "Освоено на 95%+" to stats.masteredLessons.toString(),
+        "Точность ответов" to "${stats.accuracyPercent}%",
+        "Правильных ответов" to stats.correctAnswers.toString(),
+        "Активных дней" to stats.activeDays.toString(),
+        "Текущая серия" to "${stats.currentStreakDays} дн.",
+        "Лучшая серия" to "${stats.longestStreakDays} дн.",
+        "Время обучения" to "${stats.totalStudyMinutes} мин."
+    )
+    values.chunked(2).forEach { pair ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            pair.forEach { (label, value) ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.weight(1f)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun AchievementsScreen(stats: LearningStatistics) {
+    Text("Достижения", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    LearningAchievements.evaluate(stats).forEach { item ->
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    Text(item.achievement.title, fontWeight = FontWeight.SemiBold)
+                    Text(if (item.isUnlocked) "Получено" else "${item.progressPercent}%", color = Muted)
+                }
+                Text(item.achievement.description, color = Muted, style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(
+                    progress = { item.progressPercent / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Accent,
+                    trackColor = Color(0xFF394044)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonScreen(
+    lesson: Lesson,
+    repository: RoomProgressRepository,
+    onBack: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val answers = remember(lesson.id) { mutableStateMapOf<String, String>() }
+    val checked = remember(lesson.id) { mutableStateMapOf<String, Boolean>() }
+    var completed by remember(lesson.id) { mutableStateOf(false) }
+    var resultMessage by remember(lesson.id) { mutableStateOf<String?>(null) }
+
+    TextButton(onClick = onBack) { Text("← Назад к карте") }
+    Text(lesson.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text(lesson.goal, color = Muted)
+    lesson.blocks.forEach { block ->
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (block) {
+                    is LessonBlock.Explanation -> {
+                        Text(block.heading, fontWeight = FontWeight.SemiBold)
+                        Text(block.body)
+                    }
+                    is LessonBlock.CodeExample -> {
+                        Text(block.heading, fontWeight = FontWeight.SemiBold)
+                        Text(block.code, color = Accent, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        Text("Результат: ${block.expectedOutput}", color = Muted)
+                        Text(block.explanation)
+                    }
+                    is LessonBlock.KeyPoint -> Text(block.text, fontWeight = FontWeight.Medium)
+                    is LessonBlock.CommonMistake -> {
+                        Text("Типичная ошибка", fontWeight = FontWeight.SemiBold)
+                        Text(block.mistake, color = Muted)
+                        Text(block.correction)
+                    }
+                }
+            }
+        }
+    }
+    lesson.exercises.forEachIndexed { index, exercise ->
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("ПРАКТИКА ${index + 1}", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(exercise.instruction, fontWeight = FontWeight.SemiBold)
+                when (exercise) {
+                    is Exercise.SingleChoice -> exercise.options.forEach { option ->
+                        OutlinedButton(
+                            onClick = { answers[exercise.id] = option.id },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = if (answers[exercise.id] == option.id) Color(0xFF394044) else Color.Transparent
+                            )
+                        ) { Text(option.text) }
+                    }
+                    is Exercise.MultipleChoice -> {
+                        Text("Введи ID правильных вариантов через запятую.", color = Muted)
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Например: a, c") }
+                        )
+                    }
+                    is Exercise.BuildCode -> {
+                        Text("Доступные блоки: ${exercise.tokens.joinToString("  ")}", color = Muted)
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Собери код, разделяя блоки символом |") }
+                        )
+                    }
+                    is Exercise.PredictOutput -> {
+                        Text(exercise.code, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Результат выполнения") }
+                        )
+                    }
+                    else -> {
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Твой ответ") }
+                        )
+                    }
+                }
+                Button(
+                    onClick = {
+                        val answer = answers[exercise.id].orEmpty()
+                        val correct = AnswerChecker.check(exercise, answer)
+                        checked[exercise.id] = correct
+                        scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
+                    },
+                    enabled = !checked.containsKey(exercise.id) && !answers[exercise.id].isNullOrBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Проверить ответ") }
+                checked[exercise.id]?.let { correct ->
+                    Text(
+                        if (correct) "Верно. ${exercise.explanation}" else "Пока неверно. ${exercise.explanation}",
+                        color = if (correct) Color(0xFFB9D7C2) else Color(0xFFE0B7B7)
+                    )
+                }
+            }
+        }
+    }
+    Button(
+        onClick = {
+            val correct = checked.values.count { it }
+            val score = if (lesson.exercises.isEmpty()) 0 else correct * 100 / lesson.exercises.size
+            scope.launch {
+                val passed = repository.saveLessonResult(lesson.id, score)
+                resultMessage = if (passed) "Урок завершён. Результат: $score%." else "Результат: $score%. Нужно набрать не менее 80%."
+                completed = passed
+            }
+        },
+        enabled = !completed && lesson.exercises.isNotEmpty() && checked.size == lesson.exercises.size,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Завершить урок") }
+    resultMessage?.let { Text(it, color = Muted, fontWeight = FontWeight.SemiBold) }
 }
