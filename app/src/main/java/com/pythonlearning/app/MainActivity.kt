@@ -21,6 +21,8 @@ import com.pythonlearning.app.data.local.RoomProgressRepository
 import com.pythonlearning.app.data.local.UserPreferences
 import com.pythonlearning.app.data.local.UserSettings
 import com.pythonlearning.app.domain.answer.AnswerChecker
+import com.pythonlearning.app.domain.assessment.PlacementAnswer
+import com.pythonlearning.app.domain.assessment.PlacementEvaluator
 import com.pythonlearning.app.domain.model.*
 import com.pythonlearning.app.domain.progress.*
 import kotlinx.coroutines.launch
@@ -84,7 +86,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                 Text("Твой путь в Python", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("От первых команд до настоящих проектов.", color = Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    listOf("Карта", "Статистика", "Достижения", "Настройки").forEach { tab ->
+                    listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEach { tab ->
                         FilterChip(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
@@ -98,6 +100,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                         summary = summary,
                         onOpenLesson = { selectedLessonId = it }
                     )
+                    "Тест уровня" -> PlacementScreen(repository, onBack = { selectedTab = "Карта" })
                     "Статистика" -> StatisticsScreen(statistics)
                     "Достижения" -> AchievementsScreen(statistics)
                     "Настройки" -> SettingsScreen(settings, preferences)
@@ -152,6 +155,73 @@ private fun CourseMap(course: Course, summary: CourseProgressSummary, onOpenLess
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlacementScreen(repository: RoomProgressRepository, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val answers = remember { mutableStateMapOf<String, String>() }
+    var result by remember { mutableStateOf<com.pythonlearning.app.domain.assessment.PlacementResult?>(null) }
+
+    Text("Проверка уровня", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    Text(
+        "Ответь на вопросы по основам Python. Уже знакомые темы будут отмечены как освоенные, чтобы не проходить их повторно.",
+        color = Muted
+    )
+    StarterPlacementAssessment.prompts.forEachIndexed { index, prompt ->
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("ВОПРОС ${index + 1} ИЗ ${StarterPlacementAssessment.prompts.size}", color = Muted, style = MaterialTheme.typography.labelMedium)
+                Text(prompt.instruction, fontWeight = FontWeight.SemiBold)
+                prompt.options.forEach { option ->
+                    OutlinedButton(
+                        onClick = { answers[prompt.question.id] = option.id },
+                        enabled = result == null,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (answers[prompt.question.id] == option.id) Color(0xFF394044) else Color.Transparent
+                        )
+                    ) { Text(option.text) }
+                }
+            }
+        }
+    }
+    Button(
+        onClick = {
+            val evaluated = PlacementEvaluator.evaluate(
+                StarterPlacementAssessment.assessment,
+                StarterPlacementAssessment.prompts.map { prompt ->
+                    PlacementAnswer(
+                        questionId = prompt.question.id,
+                        correct = answers[prompt.question.id] == prompt.correctOptionId
+                    )
+                }
+            )
+            result = evaluated
+            scope.launch {
+                StarterPlacementAssessment.prompts
+                    .filter { it.question.competencyId in evaluated.masteredCompetencyIds }
+                    .forEach { repository.saveLessonResult(it.targetLessonId, 100) }
+            }
+        },
+        enabled = result == null && answers.size == StarterPlacementAssessment.prompts.size,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Проверить уровень") }
+    result?.let { evaluated ->
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (evaluated.passed) "Проверка пройдена" else "Результат проверки", fontWeight = FontWeight.Bold)
+                Text("Общий результат: ${evaluated.scorePercent}%")
+                Text("Подтверждено компетенций: ${evaluated.masteredCompetencyIds.size} из ${StarterPlacementAssessment.prompts.size}")
+                Text(
+                    if (evaluated.missedCompetencyIds.isEmpty()) "Все темы начального этапа подтверждены."
+                    else "Оставшиеся темы будут доступны для обычного изучения.",
+                    color = Muted
+                )
+            }
+        }
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Вернуться к карте") }
     }
 }
 
