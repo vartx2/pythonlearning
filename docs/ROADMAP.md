@@ -30,16 +30,19 @@ All changes are committed directly to `main`, in small, verifiable increments.
 - [x] Placement test with topic-level skip flow.
 - [x] Statistics, achievements and settings screens.
 - [x] Font scaling preference and persisted specialization selection.
-- [ ] Onboarding flow and specialization-specific course maps.
+- [x] First-launch specialization onboarding and persisted direction selection.
+- [x] Starter lesson sequence for each specialization after shared Python foundations.
+- [ ] Complete visual learning maps for every specialization.
 - [ ] Full interactive token bank, ordering and fill-in-the-blank exercise controls.
 - [ ] Validate 360 dp width, edge-to-edge insets, landscape and large system fonts on devices.
 
 ## Learning content
-- [x] Six sequenced beginner lessons covering programming basics, print, variables, types, arithmetic and conditions.
-- [ ] Author and validate the first 10–15 complete beginner lessons.
-- [ ] Add loops, collections, functions, modules, files, exceptions and OOP.
+- [x] Six first-step lessons covering programming basics, print, variables, types, arithmetic and conditions.
+- [x] Five additional shared lessons covering loops, lists, dictionaries/sets, functions and exceptions (11 lessons total).
+- [ ] Add modules, files, OOP and a broader set of beginner exercises.
 - [ ] Expand through intermediate and advanced Python.
-- [ ] Create complete specialization curricula and capstone projects.
+- [x] Add ordered starter curricula with practical examples for all ten directions.
+- [ ] Expand specialization curricula into full professional paths and capstone projects.
 
 ## Runtime and release
 - [ ] Python editor.
