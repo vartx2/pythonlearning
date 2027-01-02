@@ -42,7 +42,8 @@ All changes are committed directly to `main`, in small, verifiable increments.
 - [ ] Add modules, files, OOP and a broader set of beginner exercises.
 - [ ] Expand through intermediate and advanced Python.
 - [x] Add ordered starter curricula with practical examples for all ten directions.
-- [ ] Expand specialization curricula into full professional paths and capstone projects.
+- [x] Expand the game-development starter path with Pygame window/event loop, sprites and frame-independent movement.
+- [ ] Expand every specialization into a full professional path with projects and capstones.
 
 ## Runtime and release
 - [ ] Python editor.
