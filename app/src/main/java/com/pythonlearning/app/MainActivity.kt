@@ -606,12 +606,12 @@ private fun LessonScreen(
                                         val answer = current.sorted().joinToString(",")
                                         answers[exercise.id] = answer
                                         if (current.isEmpty()) checked.remove(exercise.id)
-                                        else if (current == exercise.correctOptionIds) {
-                                            checked[exercise.id] = true
-                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, true) }
-                                        } else if (current.size >= exercise.correctOptionIds.size) {
+                                        else if (current.any { it !in exercise.correctOptionIds }) {
                                             checked[exercise.id] = false
                                             scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, false) }
+                                        } else if (current == exercise.correctOptionIds) {
+                                            checked[exercise.id] = true
+                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, true) }
                                         } else checked.remove(exercise.id)
                                     }
                                 },
@@ -672,6 +672,25 @@ private fun LessonScreen(
                             onValueChange = { answers[exercise.id] = it },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Результат выполнения") }
+                        )
+                    }
+                    is Exercise.FindError -> {
+                        Text(exercise.code, color = Color(0xFFFFB4AB), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                            label = { Text("Исправленная строка кода") }
+                        )
+                    }
+                    is Exercise.FillBlanks -> {
+                        Text(exercise.codeBefore + " ___ " + exercise.codeAfter, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        OutlinedTextField(
+                            value = answers[exercise.id].orEmpty(),
+                            onValueChange = { answers[exercise.id] = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Пропущенное значение") }
                         )
                     }
                     else -> {
