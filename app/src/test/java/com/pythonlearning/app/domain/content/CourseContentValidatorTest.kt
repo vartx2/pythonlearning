@@ -15,7 +15,7 @@ class CourseContentValidatorTest {
         val original = StarterCourse.course
         val module = original.modules.first()
         val lesson = module.lessons.first()
-        val duplicate = lesson.copy(title = "Duplicate", exercises = lesson.exercises.map { it.copy(instruction = "Another instruction") })
+        val duplicate = lesson.copy(title = "Duplicate", exercises = lesson.exercises)
         val result = CourseContentValidator.validate(original.copy(modules = listOf(module.copy(lessons = module.lessons + duplicate))))
         assertFalse(result.isValid)
         assertTrue(result.errors.any { it.message.contains("Duplicate lesson ID") })
