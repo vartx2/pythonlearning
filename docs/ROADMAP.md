@@ -1,49 +1,53 @@
 # Development roadmap
 
-All work is committed directly to `main`, in small, reviewable increments. No feature branches.
+All changes are committed directly to `main`, in small, verifiable increments.
 
 ## Foundation
 - [x] Native Android project skeleton (Kotlin, Compose, Gradle).
 - [x] Domain curriculum and exercise contracts.
-- [x] Deterministic answer checker contract.
-- [x] Room schema for lesson progress and attempt history.
+- [x] Deterministic answer checker for structured exercises.
+- [x] Room schema for lesson progress and exercise attempt history.
 - [x] DataStore preferences.
-- [x] Starter lesson data.
-- [x] Content authoring standard and architecture notes.
+- [x] Starter lesson data and content authoring standard.
 - [x] Curriculum and competency blueprint.
-- [ ] Green CI: unit tests and debug APK build.
+- [x] GitHub Actions unit-test and debug APK pipeline.
 
 ## Domain completion
-- [ ] Repository wiring and dependency container.
-- [ ] Placement-test persistence, versioning and missed-competency mapping.
-- [ ] Unlock rules and stage progression use cases.
-- [ ] Achievement and streak domain rules.
-- [ ] Content validator for unique IDs, prerequisite graph, exercise keys and Python examples.
+- [x] Repository connected to app screens.
+- [x] Lesson unlock rules and prerequisite progression.
+- [x] Achievement catalogue and unlock evaluator.
+- [x] Daily activity, current/best streak and study-time aggregation.
+- [x] Content validator for IDs, prerequisites and exercise answer integrity.
+- [x] Starter placement evaluator and competency-to-lesson mapping.
+- [ ] Placement result history, assessment versioning and review of missed topics.
+- [ ] Broader automated tests for Room migrations and repository transactions.
 
 ## Product UI
-- [ ] Design tokens, typography and monochrome theme.
-- [ ] Onboarding and specialization selection.
-- [ ] Duolingo-inspired learning map and stage navigation.
-- [ ] Lesson reader and code examples.
-- [ ] Exercise UI: choices, token bank, ordering, fill blanks and output prediction.
-- [ ] Placement tests and mastery/skip flow.
-- [ ] Settings, achievements and progress.
-- [ ] 360 dp width, edge-to-edge and large-font accessibility checks.
+- [x] Monochrome default theme and alternate slate palette.
+- [x] Responsive scroll-based learning map and stage/lesson status.
+- [x] Lesson reader with explanations, code examples and common mistakes.
+- [x] Initial exercise UI for choices, code-token text assembly and output prediction.
+- [x] Placement test with topic-level skip flow.
+- [x] Statistics, achievements and settings screens.
+- [x] Font scaling preference and persisted specialization selection.
+- [ ] Onboarding flow and specialization-specific course maps.
+- [ ] Full interactive token bank, ordering and fill-in-the-blank exercise controls.
+- [ ] Validate 360 dp width, edge-to-edge insets, landscape and large system fonts on devices.
 
 ## Learning content
-- [ ] Finalize core Python competency map.
-- [ ] Author and validate first 10–15 complete beginner lessons.
-- [ ] Author stage placement tests.
-- [ ] Expand core through intermediate and advanced Python.
+- [x] Six sequenced beginner lessons covering programming basics, print, variables, types, arithmetic and conditions.
+- [ ] Author and validate the first 10–15 complete beginner lessons.
+- [ ] Add loops, collections, functions, modules, files, exceptions and OOP.
+- [ ] Expand through intermediate and advanced Python.
 - [ ] Create complete specialization curricula and capstone projects.
 
 ## Runtime and release
 - [ ] Python editor.
-- [ ] Threat model for safe Python execution on Android.
-- [ ] Constrained runtime and test runner after security review.
+- [ ] Threat model and security review for on-device Python execution.
+- [ ] Constrained runtime and test runner; do not grade free-code by string comparison.
 - [ ] Room instrumentation and Compose UI tests.
 - [ ] Signed release pipeline using GitHub Actions Secrets.
-- [ ] Publish signed release APK after physical-device testing.
+- [ ] Physical-device validation and signed APK publication in GitHub Releases.
 
 ## Definition of done
 A feature is complete only when implemented, tested and documented. APK compilation alone does not establish product readiness.

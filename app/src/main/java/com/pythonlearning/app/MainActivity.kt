@@ -164,6 +164,7 @@ private fun PlacementScreen(repository: RoomProgressRepository, onBack: () -> Un
     val answers = remember { mutableStateMapOf<String, String>() }
     var result by remember { mutableStateOf<com.pythonlearning.app.domain.assessment.PlacementResult?>(null) }
 
+    TextButton(onClick = onBack) { Text("← Назад к карте") }
     Text("Проверка уровня", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     Text(
         "Ответь на вопросы по основам Python. Уже знакомые темы будут отмечены как освоенные, чтобы не проходить их повторно.",

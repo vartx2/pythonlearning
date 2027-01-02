@@ -1,34 +1,37 @@
 # PythonLearning
 
-Native Android application for structured Python learning, from absolute beginner to advanced practice, with selectable specialization paths.
+Native Android application for learning Python from absolute beginner to advanced practice, with specialization paths.
 
 ## Product principles
-- Native Android app built with Kotlin and Jetpack Compose.
-- Russian-first instruction: simple explanations without sacrificing technical depth.
-- Shared Python core plus specialization pathways: games, backend, data, AI, automation, bots, desktop, networking and cybersecurity.
-- Duolingo-inspired short lessons and interactive exercises: choice, code-token assembly, fill-in, output prediction, ordering and error correction.
-- Placement tests let learners skip already-mastered material; only verified competencies are skipped.
-- Offline-first progress and settings.
+- Kotlin + Jetpack Compose; offline-first progress and settings.
+- Russian-first instruction: simple explanations without losing technical depth.
+- Shared Python core with pathways for games, backend, data, AI, automation, bots, desktop, networking and cybersecurity.
+- Short lessons with explanations, code examples, common mistakes and interactive exercises.
+- Placement assessment confirms familiar topics so learners can skip material they already know.
+- Responsive UI, accessible text sizing and a calm monochrome default theme.
 
-## Current repository status
-The repository contains the Android project skeleton and initial domain/data foundation. It is not yet a finished learning app and does not yet contain a complete curriculum or Python execution runtime.
+## Implemented
+- Native Android bootstrap and Compose application shell.
+- Course/module/lesson models and exercise types.
+- Deterministic answer checking for structured exercises.
+- Course progression and prerequisite-based lesson unlocking.
+- Content validator for lesson, exercise, option and prerequisite integrity.
+- Room persistence for lesson progress, exercise attempts and daily study activity.
+- Room migration from schema v1 to v2 without deleting existing learner progress.
+- Learning statistics: completion, mastery, answer accuracy, active days, streaks and study minutes.
+- Six starter achievements with deterministic unlock rules.
+- DataStore preferences for specialization, theme, font scale and reminder preference.
+- Initial UI: learning map, lesson reader, practice, statistics, achievements, settings and placement test.
+- Six beginner lessons: programming basics, print(), variables, data types, arithmetic and if/else.
+- GitHub Actions unit-test and debug-APK pipeline.
 
-Implemented:
-- Kotlin/Compose Android bootstrap.
-- Course, module, lesson, lesson-block and exercise models.
-- Deterministic answer checking for structured exercise types.
-- Placement-assessment evaluator with competency thresholds.
-- Room entities/DAO and progress repository.
-- DataStore preferences for specialization, theme, font scale and reminders.
-- Starter sample lessons and curriculum authoring standards.
-- GitHub Actions workflow for unit tests and debug APK build.
-
-Not yet implemented:
-- Designed product UI and navigation.
-- Complete authored and reviewed course content.
-- Full placement-test content and recommendation flow.
-- Python editor and safe code execution.
-- Signed production APK and physical-device validation.
+## Not yet complete
+- Full course from beginner to professional level and all specialization curricula.
+- Full exercise set: drag/token bank, ordering, fill-in-the-blanks and other planned formats.
+- Onboarding flow and full specialization-specific maps.
+- Real reminder scheduling (the preference is currently stored only).
+- Python editor, isolated/safe execution runtime and automated free-code grading.
+- Device-level UI validation, signed release APK and public GitHub Release.
 
 ## Build
 Requirements: JDK 17, Android SDK platform 35, Gradle 8.11.1.
@@ -38,7 +41,7 @@ gradle testDebugUnitTest
 gradle assembleDebug
 ```
 
-Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Documentation
 - [Architecture](docs/ARCHITECTURE.md)
@@ -46,4 +49,4 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 - [Curriculum and competency map](docs/CURRICULUM_BLUEPRINT.md)
 - [Development roadmap](docs/ROADMAP.md)
 
-Work directly on `main` in small, verifiable commits. A feature is complete only after implementation and relevant tests; APK compilation alone does not mean the product is ready.
+All work is committed directly to `main`. A feature is complete only after implementation and relevant tests; successful APK compilation does not mean the product is release-ready.
