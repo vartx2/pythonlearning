@@ -162,8 +162,7 @@ object SharedPythonCurriculum {
         prerequisites = emptyList(),
         blocks = listOf(
             LessonBlock.Explanation(title, explanation),
-            LessonBlock.CodeExample("Разбор на данных", code, output, codeExplanation),
-            LessonBlock.KeyPoint("Проверь понимание: измени входные данные и заранее предскажи новый результат.")
+            LessonBlock.CodeExample("Разбор на данных", code, output, codeExplanation)
         ),
         exercises = listOf(
             Exercise.SingleChoice(
