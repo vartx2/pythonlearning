@@ -37,6 +37,14 @@ jobs:
       - name: Build installable debug APK
         run: gradle assembleDebug --no-daemon
 
+      - name: Remove previous test releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            gh release delete "$tag" --yes --cleanup-tag
+          done
       - name: Publish APK as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
