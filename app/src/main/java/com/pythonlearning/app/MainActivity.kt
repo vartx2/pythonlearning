@@ -5,16 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import com.pythonlearning.app.data.content.StarterCourse
 import com.pythonlearning.app.data.local.DatabaseProvider
 import com.pythonlearning.app.data.local.RoomProgressRepository
+import com.pythonlearning.app.data.local.UserPreferences
+import com.pythonlearning.app.data.local.UserSettings
 import com.pythonlearning.app.domain.answer.AnswerChecker
 import com.pythonlearning.app.domain.model.*
 import com.pythonlearning.app.domain.progress.*
@@ -29,26 +34,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repository = RoomProgressRepository(DatabaseProvider.get(applicationContext).progressDao())
-        setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Accent,
-                    onPrimary = Color(0xFF101214),
-                    background = AppBackground,
-                    surface = Panel,
-                    onSurface = Accent,
-                    onBackground = Accent,
-                    secondary = Color(0xFFB7C1C4)
-                )
-            ) {
-                LearningApp(repository)
-            }
-        }
+        val preferences = UserPreferences(applicationContext)
+        setContent { AppRoot(repository, preferences) }
     }
 }
 
 @Composable
-private fun LearningApp(repository: RoomProgressRepository) {
+private fun AppRoot(repository: RoomProgressRepository, preferences: UserPreferences) {
+    val settings by preferences.settings.collectAsState(initial = UserSettings())
+    val density = LocalDensity.current
+    val slate = settings.accentThemeId == "slate"
+    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = density.fontScale * settings.fontScalePercent / 100f)) {
+        MaterialTheme(colorScheme = darkColorScheme(
+            primary = if (slate) Color(0xFFB7D9ED) else Accent,
+            onPrimary = Color(0xFF101214),
+            background = if (slate) Color(0xFF0D1820) else AppBackground,
+            surface = if (slate) Color(0xFF172631) else Panel,
+            onSurface = Accent, onBackground = Accent, secondary = Color(0xFFB7C1C4)
+        )) { LearningApp(repository, preferences, settings) }
+    }
+}
+@Composable
+private fun LearningApp(repository: RoomProgressRepository, preferences: UserPreferences, settings: UserSettings) {
     val savedProgress by repository.observeAllLessons().collectAsState(initial = emptyList())
     val statistics by repository.observeLearningStatistics().collectAsState(initial = LearningStatistics())
     val scope = rememberCoroutineScope()
@@ -61,7 +68,7 @@ private fun LearningApp(repository: RoomProgressRepository) {
     val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
     val selectedLesson = course.modules.flatMap { it.lessons }.firstOrNull { it.id == selectedLessonId }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = AppBackground) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -76,8 +83,8 @@ private fun LearningApp(repository: RoomProgressRepository) {
                 Text("PYTHONLEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text("Твой путь в Python", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("От первых команд до настоящих проектов.", color = Muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("Карта", "Статистика", "Достижения").forEach { tab ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    listOf("Карта", "Статистика", "Достижения", "Настройки").forEach { tab ->
                         FilterChip(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
@@ -92,6 +99,7 @@ private fun LearningApp(repository: RoomProgressRepository) {
                     )
                     "Статистика" -> StatisticsScreen(statistics)
                     "Достижения" -> AchievementsScreen(statistics)
+                    "Настройки" -> SettingsScreen(settings, preferences)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -102,14 +110,14 @@ private fun LearningApp(repository: RoomProgressRepository) {
 
 @Composable
 private fun CourseMap(summary: CourseProgressSummary, onOpenLesson: (String) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Python с нуля", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("${summary.completedLessons} из ${summary.totalLessons} уроков завершено", color = Muted)
             LinearProgressIndicator(
                 progress = { summary.progressPercent / 100f },
                 modifier = Modifier.fillMaxWidth(),
-                color = Accent,
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = Color(0xFF394044)
             )
             Text("${summary.progressPercent}% курса", color = Muted, style = MaterialTheme.typography.labelMedium)
@@ -200,6 +208,39 @@ private fun AchievementsScreen(stats: LearningStatistics) {
     }
 }
 
+@Composable
+private fun SettingsScreen(settings: UserSettings, preferences: UserPreferences) {
+    val scope = rememberCoroutineScope()
+    Text("Настройки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    Text("Специализация", fontWeight = FontWeight.SemiBold)
+    Text("Выбери направление. Позже карта и проекты будут учитывать выбранную специализацию.", color = Muted)
+    Specialization.values().forEach { specialization ->
+        OutlinedButton(onClick = { scope.launch { preferences.selectSpecialization(specialization.id) } }, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Text((if (settings.selectedSpecializationId == specialization.id) "✓  " else "") + specialization.title, fontWeight = FontWeight.SemiBold)
+                Text(specialization.description, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    Text("Цветовая тема", fontWeight = FontWeight.SemiBold)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FilterChip(selected = settings.accentThemeId == "monochrome", onClick = { scope.launch { preferences.updateTheme("monochrome") } }, label = { Text("Чёрно-белая") })
+        FilterChip(selected = settings.accentThemeId == "slate", onClick = { scope.launch { preferences.updateTheme("slate") } }, label = { Text("Холодная") })
+    }
+    Text("Размер текста", fontWeight = FontWeight.SemiBold)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(90, 100, 110, 120).forEach { scale ->
+            FilterChip(selected = settings.fontScalePercent == scale, onClick = { scope.launch { preferences.updateFontScale(scale) } }, label = { Text("$scale%") })
+        }
+    }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.weight(1f)) {
+            Text("Напоминания")
+            Text("Настройка сохраняется локально.", color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = settings.remindersEnabled, onCheckedChange = { enabled -> scope.launch { preferences.setRemindersEnabled(enabled) } })
+    }
+}
 @Composable
 private fun LessonScreen(
     lesson: Lesson,
