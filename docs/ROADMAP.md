@@ -1,44 +1,49 @@
 # Development roadmap
 
-The integration branch is main only. Commit directly to main in small, reviewable changes. Do not create feature branches.
+All work is committed directly to `main`, in small, reviewable increments. No feature branches.
 
 ## Foundation
 - [x] Native Android project skeleton (Kotlin, Compose, Gradle).
 - [x] Domain curriculum and exercise contracts.
-- [x] Deterministic answer checker.
+- [x] Deterministic answer checker contract.
 - [x] Room schema for lesson progress and attempt history.
 - [x] DataStore preferences.
 - [x] Starter lesson data.
 - [x] Content authoring standard and architecture notes.
-- [x] GitHub Actions test/build workflow.
-- [ ] First CI run green and verified.
+- [x] Curriculum and competency blueprint.
+- [ ] Green CI: unit tests and debug APK build.
 
-## Next: product UI and design
-- [ ] Design tokens and typography.
+## Domain completion
+- [ ] Repository wiring and dependency container.
+- [ ] Placement-test persistence, versioning and missed-competency mapping.
+- [ ] Unlock rules and stage progression use cases.
+- [ ] Achievement and streak domain rules.
+- [ ] Content validator for unique IDs, prerequisite graph, exercise keys and Python examples.
+
+## Product UI
+- [ ] Design tokens, typography and monochrome theme.
 - [ ] Onboarding and specialization selection.
 - [ ] Duolingo-inspired learning map and stage navigation.
 - [ ] Lesson reader and code examples.
-- [ ] Exercise interaction patterns (choice, token bank, ordering, fill blank, output prediction).
-- [ ] Placement test and mastery/skip rules.
+- [ ] Exercise UI: choices, token bank, ordering, fill blanks and output prediction.
+- [ ] Placement tests and mastery/skip flow.
 - [ ] Settings, achievements and progress.
-- [ ] 360 dp and large-font accessibility checks.
+- [ ] 360 dp width, edge-to-edge and large-font accessibility checks.
 
 ## Learning content
-- [ ] Finalize core Python curriculum and competency map.
-- [ ] Author and validate first 10-15 complete beginner lessons.
-- [ ] Build stage assessments and placement tests.
-- [ ] Expand core course through intermediate and advanced Python.
+- [ ] Finalize core Python competency map.
+- [ ] Author and validate first 10–15 complete beginner lessons.
+- [ ] Author stage placement tests.
+- [ ] Expand core through intermediate and advanced Python.
 - [ ] Create complete specialization curricula and capstone projects.
-- [ ] Add content validation for IDs, prerequisites, answer keys and references.
 
 ## Runtime and release
-- [ ] Implement repository layer and Room migrations.
-- [ ] Add Python editor.
-- [ ] Research and threat-model safe Python execution on Android.
-- [ ] Implement constrained execution and test runner after security review.
-- [ ] Add UI/instrumentation and offline tests.
-- [ ] Add signed release pipeline using GitHub Actions Secrets.
-- [ ] Publish signed APKs after physical-device testing.
+- [ ] Python editor.
+- [ ] Threat model for safe Python execution on Android.
+- [ ] Constrained runtime and test runner after security review.
+- [ ] Room instrumentation and Compose UI tests.
+- [ ] Signed release pipeline using GitHub Actions Secrets.
+- [ ] Publish signed release APK after physical-device testing.
 
 ## Definition of done
-A feature is complete only when implemented, tested and documented as needed. APK compilation alone does not establish product readiness.
+A feature is complete only when implemented, tested and documented. APK compilation alone does not establish product readiness.
