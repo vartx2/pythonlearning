@@ -27,6 +27,28 @@ class SpecializationCurriculumTest {
     }
 
     @Test
+    fun everyTrackUsesDistinctPracticeFormatsAndEightTokenDistractors() {
+        Specialization.values().forEach { specialization ->
+            val course = StarterCourse.course.withSpecialization(specialization)
+            val practice = course.modules.last().lessons.flatMap { it.exercises.drop(1) }
+            assertTrue("${specialization.id} should include code construction", practice.any { it is com.pythonlearning.app.domain.model.Exercise.BuildCode })
+            assertTrue("${specialization.id} should include debugging", practice.any { it is com.pythonlearning.app.domain.model.Exercise.FindError })
+            assertTrue("${specialization.id} should include output tracing", practice.any { it is com.pythonlearning.app.domain.model.Exercise.PredictOutput })
+            practice.filterIsInstance<com.pythonlearning.app.domain.model.Exercise.BuildCode>().forEach {
+                assertEquals("${specialization.id} builder should show eight choices", 8, it.tokens.size)
+            }
+        }
+    }
+
+    @Test
+    fun firstPrintLessonHasEightChoicesAndOneAcceptedSequence() {
+        val firstLesson = StarterCourse.course.modules.first().lessons.first()
+        val builder = firstLesson.exercises.filterIsInstance<com.pythonlearning.app.domain.model.Exercise.BuildCode>().single()
+        assertEquals(8, builder.tokens.size)
+        assertEquals(1, builder.acceptedSolutions.size)
+    }
+
+    @Test
     fun specializationLessonsUnlockInSequenceAfterSharedFoundations() {
         val course = StarterCourse.course.withSpecialization(Specialization.GAMES)
         val starterCompleted = course.modules.first().lessons.associate {
