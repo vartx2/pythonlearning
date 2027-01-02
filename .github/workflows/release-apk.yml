@@ -8,7 +8,12 @@ on:
     paths:
       - ".github/workflows/release-apk.yml"
       - "app/src/main/**"
+      - "app/src/test/**"
   workflow_dispatch:
+
+concurrency:
+  group: pythonlearning-latest-main-release
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -37,14 +42,10 @@ jobs:
       - name: Build installable debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Remove previous test releases
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify this is still the latest main commit
         run: |
-          gh release list --limit 100 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
-            [ -n "$tag" ] || continue
-            gh release delete "$tag" --yes --cleanup-tag
-          done
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
       - name: Publish APK as a GitHub Release asset
         uses: softprops/action-gh-release@v2
         with:
@@ -58,3 +59,15 @@ jobs:
           draft: false
           files: app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
+
+      - name: Remove previous releases after successful publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_TAG: test-build-${{ github.run_number }}
+        run: |
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            if [ "$tag" != "$NEW_TAG" ]; then
+              gh release delete "$tag" --yes --cleanup-tag
+            fi
+          done
