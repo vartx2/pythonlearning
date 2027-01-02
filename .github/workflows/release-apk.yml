@@ -1,4 +1,4 @@
-name: Publish test APK to GitHub Releases
+name: Publish latest main APK to GitHub Releases
 
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
           tag_name: test-build-${{ github.run_number }}
           name: PythonLearning test build #${{ github.run_number }}
           body: |
-            Automated test build from main.
+            Latest main build for UI testing.
             Built with Gradle after successful unit tests.
             This is a debug-signed APK for installation and UI testing, not a production release.
           prerelease: true
