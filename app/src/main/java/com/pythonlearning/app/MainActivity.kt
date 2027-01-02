@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.pythonlearning.app.data.content.StarterCourse
+import com.pythonlearning.app.data.content.withSpecialization
 import com.pythonlearning.app.data.content.StarterPlacementAssessment
 import com.pythonlearning.app.data.local.DatabaseProvider
 import com.pythonlearning.app.data.local.RoomProgressRepository
@@ -70,8 +71,8 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
     var selectedTab by remember { mutableStateOf("Карта") }
     var selectedLessonId by remember { mutableStateOf<String?>(null) }
 
-    val course = StarterCourse.course
     val selectedSpecialization = Specialization.values().firstOrNull { it.id == settings.selectedSpecializationId } ?: Specialization.CORE
+    val course = remember(selectedSpecialization) { StarterCourse.course.withSpecialization(selectedSpecialization) }
     val snapshots = savedProgress.associate { it.lessonId to LessonProgressSnapshot(it.completed, it.bestScore) }
     val summary = remember(savedProgress) { CourseProgression.evaluate(course, snapshots) }
     val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
@@ -239,7 +240,7 @@ private fun SpecializationOnboarding(preferences: UserPreferences) {
 private fun CourseMap(course: Course, summary: CourseProgressSummary, specialization: Specialization, onOpenLesson: (String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Python с нуля", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(if (specialization == Specialization.CORE) "Python с нуля" else "Общие основы Python", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("${summary.completedLessons} из ${summary.totalLessons} уроков завершено", color = Muted)
             LinearProgressIndicator(
                 progress = { summary.progressPercent / 100f },
@@ -281,10 +282,10 @@ private fun CourseMap(course: Course, summary: CourseProgressSummary, specializa
     }
 
     Spacer(Modifier.height(8.dp))
-    Text("ТВОЁ НАПРАВЛЕНИЕ", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    Text("ДАЛЬНЕЙШИЕ ПРОФЕССИОНАЛЬНЫЕ ЭТАПЫ", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     Text(specialization.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    Text("Сначала общий фундамент Python, затем отдельная профессиональная программа по выбранному направлению.", color = Muted)
-    val track = specializationModules(specialization)
+    Text("После первых специализированных уроков тебя ждут следующие темы и проекты этого направления.", color = Muted)
+    val track = specializationModules(specialization).drop(1)
     track.forEachIndexed { index, module ->
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
