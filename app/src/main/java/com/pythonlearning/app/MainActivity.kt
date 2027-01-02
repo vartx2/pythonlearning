@@ -97,6 +97,12 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                 Text("PYTHONLEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text("Твой путь в Python", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("От первых команд до настоящих проектов.", color = Muted)
+                OutlinedButton(
+                    onClick = { selectedTab = "Настройки" },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Направление: \${selectedSpecialization.title} · Изменить")
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEach { tab ->
                         FilterChip(
