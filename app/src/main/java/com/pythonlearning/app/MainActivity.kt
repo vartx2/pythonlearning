@@ -520,7 +520,9 @@ private fun SettingsScreen(settings: UserSettings, preferences: UserPreferences)
 private fun LessonScreen(
     lesson: Lesson,
     repository: RoomProgressRepository,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNextLesson: () -> Unit,
+    hasNextLesson: Boolean
 ) {
     val scope = rememberCoroutineScope()
     val sessionStartedAt = remember(lesson.id) { System.currentTimeMillis() }
@@ -569,13 +571,32 @@ private fun LessonScreen(
                 Text(exercise.instruction, fontWeight = FontWeight.SemiBold)
                 when (exercise) {
                     is Exercise.SingleChoice -> exercise.options.forEach { option ->
+                        val selected = answers[exercise.id] == option.id
+                        val result = checked[exercise.id]
+                        val isCorrectOption = option.id == exercise.correctOptionId
+                        val background = when {
+                            result != null && isCorrectOption -> Color(0xFF245D3B)
+                            result == false && selected -> Color(0xFF6A2929)
+                            selected -> PanelElevated
+                            else -> Color.Transparent
+                        }
                         OutlinedButton(
-                            onClick = { answers[exercise.id] = option.id },
+                            onClick = {
+                                if (!completed) {
+                                    answers[exercise.id] = option.id
+                                    val correct = AnswerChecker.check(exercise, option.id)
+                                    checked[exercise.id] = correct
+                                    scope.launch { repository.recordAttempt(exercise.id, lesson.id, option.id, correct) }
+                                }
+                            },
+                            enabled = !completed,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (answers[exercise.id] == option.id) Color(0xFF394044) else Color.Transparent
-                            )
-                        ) { Text(option.text) }
+                            colors = ButtonDefaults.outlinedButtonColors(containerColor = background)
+                        ) {
+                            Text(option.text)
+                            if (result != null && isCorrectOption) Text("  ✓", color = Color(0xFF8BE0A8))
+                            else if (result == false && selected) Text("  ✕", color = Color(0xFFFF9999))
+                        }
                     }
                     is Exercise.MultipleChoice -> {
                         Text("Выбери все подходящие варианты.", color = Muted)
