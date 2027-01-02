@@ -71,6 +71,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
     var selectedLessonId by remember { mutableStateOf<String?>(null) }
 
     val course = StarterCourse.course
+    val selectedSpecialization = Specialization.values().firstOrNull { it.id == settings.selectedSpecializationId } ?: Specialization.CORE
     val snapshots = savedProgress.associate { it.lessonId to LessonProgressSnapshot(it.completed, it.bestScore) }
     val summary = remember(savedProgress) { CourseProgression.evaluate(course, snapshots) }
     val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
@@ -108,6 +109,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                     "Карта" -> CourseMap(
                         course = course,
                         summary = summary,
+                        specialization = selectedSpecialization,
                         onOpenLesson = { selectedLessonId = it }
                     )
                     "Тест уровня" -> PlacementScreen(repository, onBack = { selectedTab = "Карта" })
@@ -122,6 +124,62 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
     }
 }
 
+
+
+private fun specializationModules(specialization: Specialization): List<Pair<String, String>> = when (specialization) {
+    Specialization.CORE -> listOf(
+        "Функции и модули" to "Аргументы, возвращаемые значения, области видимости и структура проектов.",
+        "Файлы, ошибки и ООП" to "Чтение и запись данных, исключения, классы и объектная модель.",
+        "Алгоритмы и инженерная практика" to "Тестирование, отладка, Git, архитектура и итоговый проект."
+    )
+    Specialization.GAMES -> listOf(
+        "Основы игровой разработки" to "Игровой цикл, кадры, координаты, события клавиатуры и мыши.",
+        "Графика и взаимодействие" to "Окна, спрайты, анимации, столкновения, звук и интерфейс игры.",
+        "Физика и архитектура игры" to "Скорость, ускорение, состояния объектов, уровни и управление сценами.",
+        "Игровой проект" to "Создание законченной 2D-игры, тестирование и сборка проекта."
+    )
+    Specialization.BACKEND -> listOf(
+        "Интернет и HTTP" to "Клиент-серверная модель, запросы, ответы, методы и статусы.",
+        "API и сервер на Python" to "Маршруты, валидация, сериализация и обработка ошибок.",
+        "Базы данных и безопасность" to "SQL, модели данных, аутентификация и защита API.",
+        "Backend-проект" to "Разработка, тестирование и развёртывание полноценного сервиса."
+    )
+    Specialization.DATA -> listOf(
+        "Работа с данными" to "CSV, таблицы, очистка, пропуски и преобразование данных.",
+        "Анализ и визуализация" to "Статистика, группировки, графики и интерпретация результатов.",
+        "Исследовательский проект" to "Подготовка набора данных, анализ и отчёт с выводами."
+    )
+    Specialization.AI -> listOf(
+        "Математика и подготовка данных" to "Массивы, признаки, нормализация и разбиение выборок.",
+        "Машинное обучение" to "Обучение моделей, метрики, переобучение и проверка качества.",
+        "Нейросети и AI-проект" to "Нейронные сети, инференс и создание прикладной модели."
+    )
+    Specialization.AUTOMATION -> listOf(
+        "Файлы и системные задачи" to "Пути, каталоги, форматы данных и пакетная обработка.",
+        "Автоматизация процессов" to "Планирование задач, браузерная автоматизация и интеграции.",
+        "Надёжные скрипты" to "Логирование, конфигурация, обработка сбоев и повторные запуски."
+    )
+    Specialization.BOTS -> listOf(
+        "Основы API и событий" to "Webhook, polling, JSON и обработка пользовательских событий.",
+        "Создание ботов" to "Команды, состояния, клавиатуры, хранение данных и интеграции.",
+        "Публикация бота" to "Тестирование, безопасность токенов, хостинг и мониторинг."
+    )
+    Specialization.DESKTOP -> listOf(
+        "Графические интерфейсы" to "Окна, виджеты, события, формы и компоновка элементов.",
+        "Архитектура приложений" to "Состояние интерфейса, работа с файлами и многопоточность.",
+        "Desktop-проект" to "Сборка, настройки, хранение данных и распространение приложения."
+    )
+    Specialization.NETWORKS -> listOf(
+        "Сетевые основы" to "Адресация, DNS, порты, TCP, UDP и клиент-серверная связь.",
+        "Сетевые приложения" to "Сокеты, протоколы, тайм-ауты и асинхронный ввод-вывод.",
+        "Сетевой проект" to "Создание клиента и сервера с обработкой ошибок и тестами."
+    )
+    Specialization.SECURITY -> listOf(
+        "Основы безопасной разработки" to "Модель угроз, валидация входных данных и управление секретами.",
+        "Сети и защита приложений" to "Безопасные соединения, контроль доступа и типовые уязвимости.",
+        "Практика анализа" to "Безопасное тестирование собственных приложений и исправление проблем."
+    )
+}
 
 @Composable
 private fun SpecializationOnboarding(preferences: UserPreferences) {
@@ -178,7 +236,7 @@ private fun SpecializationOnboarding(preferences: UserPreferences) {
 }
 
 @Composable
-private fun CourseMap(course: Course, summary: CourseProgressSummary, onOpenLesson: (String) -> Unit) {
+private fun CourseMap(course: Course, summary: CourseProgressSummary, specialization: Specialization, onOpenLesson: (String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Python с нуля", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -221,6 +279,26 @@ private fun CourseMap(course: Course, summary: CourseProgressSummary, onOpenLess
             }
         }
     }
+
+    Spacer(Modifier.height(8.dp))
+    Text("ТВОЁ НАПРАВЛЕНИЕ", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    Text(specialization.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text("Сначала общий фундамент Python, затем отдельная профессиональная программа по выбранному направлению.", color = Muted)
+    val track = specializationModules(specialization)
+    track.forEachIndexed { index, module ->
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ЭТАП ${index + 1} · ПОСЛЕ ОСНОВ PYTHON", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Text(module.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(module.second, color = Muted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+
 }
 
 @Composable
