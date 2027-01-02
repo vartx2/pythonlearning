@@ -94,6 +94,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                 }
                 when (selectedTab) {
                     "Карта" -> CourseMap(
+                        course = course,
                         summary = summary,
                         onOpenLesson = { selectedLessonId = it }
                     )
@@ -109,7 +110,7 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
 }
 
 @Composable
-private fun CourseMap(summary: CourseProgressSummary, onOpenLesson: (String) -> Unit) {
+private fun CourseMap(course: Course, summary: CourseProgressSummary, onOpenLesson: (String) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Python с нуля", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -125,13 +126,9 @@ private fun CourseMap(summary: CourseProgressSummary, onOpenLesson: (String) -> 
     }
     summary.modules.forEachIndexed { index, module ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("ЭТАП ${index + 1} · ${module.moduleId}", color = Muted, style = MaterialTheme.typography.labelMedium)
+            Text("ЭТАП ${index + 1} · ${course.modules.firstOrNull { it.id == module.moduleId }?.title ?: module.moduleId}", color = Muted, style = MaterialTheme.typography.labelMedium)
             module.lessons.forEach { lesson ->
-                val title = when (lesson.lessonId) {
-                    "what-is-programming" -> "Что такое программирование"
-                    "first-print" -> "Первая команда print()"
-                    else -> lesson.lessonId
-                }
+                val title = course.modules.flatMap { it.lessons }.firstOrNull { it.id == lesson.lessonId }?.title ?: lesson.lessonId
                 val status = when (lesson.availability) {
                     LessonAvailability.LOCKED -> "Закрыт"
                     LessonAvailability.AVAILABLE -> "Можно начать"
@@ -248,6 +245,13 @@ private fun LessonScreen(
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val sessionStartedAt = remember(lesson.id) { System.currentTimeMillis() }
+    DisposableEffect(lesson.id) {
+        onDispose {
+            val minutes = ((System.currentTimeMillis() - sessionStartedAt) / 60_000L).toInt()
+            if (minutes > 0) scope.launch { repository.recordStudyMinutes(minutes) }
+        }
+    }
     val answers = remember(lesson.id) { mutableStateMapOf<String, String>() }
     val checked = remember(lesson.id) { mutableStateMapOf<String, Boolean>() }
     var completed by remember(lesson.id) { mutableStateOf(false) }
