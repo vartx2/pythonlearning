@@ -702,7 +702,7 @@ private fun LessonScreen(
                         )
                     }
                 }
-                if (exercise !is Exercise.SingleChoice && exercise !is Exercise.MultipleChoice) {
+                if (exercise !is Exercise.SingleChoice && exercise !is Exercise.MultipleChoice && exercise !is Exercise.BuildCode) {
                     Button(
                         onClick = {
                             val answer = answers[exercise.id].orEmpty()
