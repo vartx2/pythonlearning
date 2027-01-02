@@ -144,7 +144,6 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                         "Тест уровня" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             PlacementScreen(repository, onBack = { selectedTab = "Карта" })
                         }
-                        "Статистика" -> StatisticsScreen(statistics)
                         "Достижения" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             AchievementsScreen(statistics)
                         }
@@ -158,12 +157,12 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                     containerColor = AppBackground,
                     tonalElevation = 0.dp
                 ) {
-                    listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEachIndexed { index, tab ->
+                    listOf("Карта", "Тест уровня", "Достижения", "Настройки").forEachIndexed { index, tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = { Text(listOf("⌂", "✓", "▥", "★", "⚙")[index], fontSize = 17.sp) },
-                            label = { Text(listOf("Карта", "Тест", "Статистика", "Награды", "Профиль")[index], fontSize = 9.sp, maxLines = 1) },
+                            icon = { Text(listOf("⌂", "✓", "★", "⚙")[index], fontSize = 17.sp) },
+                            label = { Text(listOf("Карта", "Тест", "Награды", "Профиль")[index], fontSize = 9.sp, maxLines = 1) },
                             alwaysShowLabel = true,
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = Color.Black,
@@ -508,13 +507,6 @@ private fun SettingsScreen(settings: UserSettings, preferences: UserPreferences)
             FilterChip(selected = settings.fontScalePercent == scale, onClick = { scope.launch { preferences.updateFontScale(scale) } }, label = { Text("$scale%") })
         }
     }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Column(Modifier.weight(1f)) {
-            Text("Напоминания")
-            Text("Настройка сохраняется локально.", color = Muted, style = MaterialTheme.typography.bodySmall)
-        }
-        Switch(checked = settings.remindersEnabled, onCheckedChange = { enabled -> scope.launch { preferences.setRemindersEnabled(enabled) } })
-    }
 }
 @Composable
 private fun LessonScreen(
@@ -541,27 +533,22 @@ private fun LessonScreen(
     Text(lesson.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(lesson.goal, color = Muted)
     lesson.blocks.filterNot { it is LessonBlock.CommonMistake }.forEach { block ->
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (block) {
-                    is LessonBlock.Explanation -> {
-                        Text(block.heading, fontWeight = FontWeight.SemiBold)
-                        Text(block.body)
-                    }
-                    is LessonBlock.CodeExample -> {
-                        Text(block.heading, fontWeight = FontWeight.SemiBold)
-                        Text(block.code, color = MaterialTheme.colorScheme.primary, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                        Text("Результат: ${block.expectedOutput}", color = Muted)
-                        Text(block.explanation)
-                    }
-                    is LessonBlock.KeyPoint -> Text(block.text, fontWeight = FontWeight.Medium)
-                    is LessonBlock.CommonMistake -> {
-                        Text("Типичная ошибка", fontWeight = FontWeight.SemiBold)
-                        Text(block.mistake, color = Muted)
-                        Text(block.correction)
-                    }
-                }
+        when (block) {
+            is LessonBlock.Explanation -> Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(block.heading, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(block.body, color = Color(0xFFE0E0E0), style = MaterialTheme.typography.bodyLarge)
             }
+            is LessonBlock.CodeExample -> Column(
+                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(block.heading, color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(block.code, color = Color(0xFFF2F2F2), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                Text("Вывод: ${block.expectedOutput}", color = Color(0xFFBDBDBD), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                Text(block.explanation, color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+            is LessonBlock.KeyPoint -> Text(block.text, color = Color(0xFFE0E0E0), fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+            is LessonBlock.CommonMistake -> Unit
         }
     }
     lesson.exercises.forEachIndexed { index, exercise ->
@@ -573,10 +560,11 @@ private fun LessonScreen(
                     is Exercise.SingleChoice -> exercise.options.forEach { option ->
                         val selected = answers[exercise.id] == option.id
                         val result = checked[exercise.id]
-                        val isCorrectOption = option.id == exercise.correctOptionId
+                        val selectedCorrect = result == true && selected
+                        val selectedWrong = result == false && selected
                         val background = when {
-                            result != null && isCorrectOption -> Color(0xFF245D3B)
-                            result == false && selected -> Color(0xFF6A2929)
+                            selectedCorrect -> Color(0xFF245D3B)
+                            selectedWrong -> Color(0xFF6A2929)
                             selected -> PanelElevated
                             else -> Color.Transparent
                         }
@@ -594,8 +582,8 @@ private fun LessonScreen(
                             colors = ButtonDefaults.outlinedButtonColors(containerColor = background)
                         ) {
                             Text(option.text)
-                            if (result != null && isCorrectOption) Text("  ✓", color = Color(0xFF8BE0A8))
-                            else if (result == false && selected) Text("  ✕", color = Color(0xFFFF9999))
+                            if (selectedCorrect) Text("  ✓", color = Color(0xFF8BE0A8))
+                            else if (selectedWrong) Text("  ✕", color = Color(0xFFFF9999))
                         }
                     }
                     is Exercise.MultipleChoice -> {
@@ -604,56 +592,78 @@ private fun LessonScreen(
                             val selected = option.id in answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }
                             val result = checked[exercise.id]
                             val correctOption = option.id in exercise.correctOptionIds
-                            FilterChip(
-                                selected = selected,
+                            val optionColor = when {
+                                result == true && selected && correctOption -> Color(0xFF245D3B)
+                                result == false && selected && !correctOption -> Color(0xFF6A2929)
+                                selected -> PanelElevated
+                                else -> Panel
+                            }
+                            OutlinedButton(
                                 onClick = {
                                     if (!completed) {
                                         val current = answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }.toMutableSet()
                                         if (selected) current.remove(option.id) else current.add(option.id)
                                         val answer = current.sorted().joinToString(",")
                                         answers[exercise.id] = answer
-                                        if (current.isNotEmpty()) {
-                                            val correct = AnswerChecker.check(exercise, answer)
-                                            checked[exercise.id] = correct
-                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
+                                        if (current.isEmpty()) checked.remove(exercise.id)
+                                        else if (current == exercise.correctOptionIds) {
+                                            checked[exercise.id] = true
+                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, true) }
+                                        } else if (current.size >= exercise.correctOptionIds.size) {
+                                            checked[exercise.id] = false
+                                            scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, false) }
                                         } else checked.remove(exercise.id)
                                     }
                                 },
                                 enabled = !completed,
-                                label = { Text(option.text) },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = when {
-                                        result != null && correctOption -> Color(0xFF245D3B)
-                                        result == false && selected && !correctOption -> Color(0xFF6A2929)
-                                        else -> PanelElevated
-                                    },
-                                    selectedLabelColor = Color.White
-                                )
-                            )
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = optionColor)
+                            ) {
+                                Text(option.text)
+                                if (selected && result == true && correctOption) Text("  ✓", color = Color(0xFF8BE0A8))
+                                else if (selected && result == false && !correctOption) Text("  ✕", color = Color(0xFFFF9999))
+                            }
                         }
                     }
                     is Exercise.BuildCode -> {
-                        Text("Нажимай на блоки в нужном порядке.", color = Muted)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            exercise.tokens.forEachIndexed { tokenIndex, token ->
-                                OutlinedButton(
-                                    onClick = {
-                                        val current = answers[exercise.id].orEmpty()
-                                        answers[exercise.id] = if (current.isBlank()) token else "$current|$token"
+                        Text("Собери выражение. Выбери блоки по порядку.", color = Muted)
+                        val selectedTokens = answers[exercise.id].orEmpty().split("|").filter { it.isNotBlank() }
+                        val expectedSize = exercise.acceptedSolutions.firstOrNull()?.size ?: 0
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            exercise.tokens.chunked(2).forEach { tokenRow ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    tokenRow.forEach { token ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (!completed && selectedTokens.size < expectedSize) {
+                                                    val next = selectedTokens + token
+                                                    val encoded = next.joinToString("|")
+                                                    answers[exercise.id] = encoded
+                                                    if (next.size == expectedSize) {
+                                                        val correct = AnswerChecker.check(exercise, encoded)
+                                                        checked[exercise.id] = correct
+                                                        scope.launch { repository.recordAttempt(exercise.id, lesson.id, encoded, correct) }
+                                                    }
+                                                }
+                                            },
+                                            enabled = !completed && selectedTokens.size < expectedSize,
+                                            modifier = Modifier.weight(1f),
+                                            contentPadding = PaddingValues(horizontal = 5.dp, vertical = 7.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                containerColor = if (token in selectedTokens) PanelElevated else Color.Transparent
+                                            )
+                                        ) { Text(token, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 1) }
                                     }
-                                ) { Text(token) }
+                                    if (tokenRow.size == 1) Spacer(Modifier.weight(1f))
+                                }
                             }
                         }
-                        Text(
-                            answers[exercise.id].orEmpty().split("|").filter { it.isNotBlank() }.joinToString(" "),
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        TextButton(onClick = { answers[exercise.id] = "" }) { Text("Очистить сборку") }
+                        if (selectedTokens.isNotEmpty()) {
+                            Text(selectedTokens.joinToString(" "), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = Accent)
+                            TextButton(onClick = { answers[exercise.id] = ""; checked.remove(exercise.id) }) {
+                                Text(if (checked[exercise.id] == false) "Попробовать ещё раз" else "Сбросить")
+                            }
+                        }
                     }
                     is Exercise.PredictOutput -> {
                         Text(exercise.code, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
@@ -694,19 +704,15 @@ private fun LessonScreen(
             }
         }
     }
-    Button(
-        onClick = {
-            val correct = checked.values.count { it }
-            val score = if (lesson.exercises.isEmpty()) 0 else correct * 100 / lesson.exercises.size
-            scope.launch {
-                val passed = repository.saveLessonResult(lesson.id, score)
-                resultMessage = if (passed) "Урок завершён. Результат: $score%." else "Результат: $score%. Нужно набрать не менее 80%."
-                completed = passed
-            }
-        },
-        enabled = !completed && lesson.exercises.isNotEmpty() && checked.size == lesson.exercises.size,
-        modifier = Modifier.fillMaxWidth()
-    ) { Text("Завершить урок") }
+    val allExercisesCorrect = lesson.exercises.isNotEmpty() && lesson.exercises.all { checked[it.id] == true }
+    LaunchedEffect(allExercisesCorrect, completed) {
+        if (allExercisesCorrect && !completed) {
+            val score = 100
+            val passed = repository.saveLessonResult(lesson.id, score)
+            resultMessage = if (passed) "Все задания выполнены." else "Не удалось сохранить результат. Повтори попытку."
+            completed = passed
+        }
+    }
     resultMessage?.let { Text(it, color = Muted, fontWeight = FontWeight.SemiBold) }
     if (completed) {
         Button(
