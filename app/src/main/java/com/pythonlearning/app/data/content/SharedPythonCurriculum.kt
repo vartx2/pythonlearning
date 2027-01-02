@@ -40,6 +40,32 @@ object SharedPythonCurriculum {
                 answerExplanation = "Индексы Python начинаются с нуля, поэтому первый элемент находится по индексу 0."
             ),
             lesson(
+                id = "core-strings",
+                title = "Строки и форматирование текста",
+                goal = "Соединять текст, обращаться к символам и подставлять значения в строки.",
+                explanation = "str хранит текст. Строки можно объединять оператором +, получать отдельные символы по индексу и формировать через f-строки. Метод strip удаляет пробелы по краям, lower приводит текст к нижнему регистру. Строки неизменяемы: методы создают новую строку.",
+                code = "name = 'Ada'\nscore = 95\nmessage = f'{name}: {score} баллов'\nprint(message)\nprint(name.lower())",
+                output = "Ada: 95 баллов\nada",
+                codeExplanation = "f-строка подставляет значения выражений в фигурных скобках. lower возвращает новую строку в нижнем регистре.",
+                question = "Как вставить значение переменной в f-строку?",
+                options = listOf(AnswerOption("a", "{variable}"), AnswerOption("b", "[variable]"), AnswerOption("c", "(variable)")),
+                correct = "a",
+                answerExplanation = "В f-строке выражения помещаются в фигурные скобки."
+            ),
+            lesson(
+                id = "core-input-output",
+                title = "Ввод и вывод данных",
+                goal = "Понимать, как программа получает данные пользователя и показывает результат.",
+                explanation = "print() выводит информацию. input() ждёт ввод пользователя и возвращает введённый текст типа str. Если нужно число, строку преобразуют через int() или float(). Некорректное преобразование может вызвать ValueError.",
+                code = "raw_age = '20'\nage = int(raw_age)\nprint(f'Через год: {age + 1}')",
+                output = "Через год: 21",
+                codeExplanation = "input() возвращает строку. В примере заранее задана строка '20', затем int преобразует её в число.",
+                question = "Какой тип возвращает input()?",
+                options = listOf(AnswerOption("a", "str"), AnswerOption("b", "int всегда"), AnswerOption("c", "bool")),
+                correct = "a",
+                answerExplanation = "input() возвращает строку даже тогда, когда пользователь вводит цифры."
+            ),
+            lesson(
                 id = "core-dictionaries",
                 title = "Словари и множества",
                 goal = "Хранить данные по ключам и работать с уникальными значениями.",
@@ -51,6 +77,32 @@ object SharedPythonCurriculum {
                 options = listOf(AnswerOption("a", "dict"), AnswerOption("b", "list"), AnswerOption("c", "str")),
                 correct = "a",
                 answerExplanation = "dict — словарь, в котором ключ используется для получения связанного с ним значения."
+            ),
+            lesson(
+                id = "core-modules",
+                title = "Модули и импорт",
+                goal = "Повторно использовать готовые инструменты стандартной библиотеки Python.",
+                explanation = "Модуль содержит готовый код. import подключает модуль, после чего его функции доступны через точку. Можно импортировать отдельное имя через from ... import .... Не используй import * без необходимости: так сложнее понимать, откуда пришло имя.",
+                code = "import math\nfrom statistics import mean\nprint(math.sqrt(81))\nprint(mean([2, 4, 6]))",
+                output = "9.0\n4",
+                codeExplanation = "math.sqrt вычисляет квадратный корень. mean из statistics возвращает среднее арифметическое.",
+                question = "Как вызвать функцию sqrt после import math?",
+                options = listOf(AnswerOption("a", "math.sqrt(число)"), AnswerOption("b", "sqrt.math(число)"), AnswerOption("c", "math->sqrt(число)")),
+                correct = "a",
+                answerExplanation = "После import math обращаются к функции через имя модуля и точку."
+            ),
+            lesson(
+                id = "core-comprehensions",
+                title = "Генераторы списков",
+                goal = "Создавать новые списки на основе последовательностей компактным и понятным способом.",
+                explanation = "Генератор списка записывается в квадратных скобках: выражение, затем for и при необходимости if. Он создаёт новый список. Для сложной логики лучше использовать обычный цикл, чтобы код оставался читаемым.",
+                code = "numbers = [1, 2, 3, 4, 5]\nsquares = [number ** 2 for number in numbers if number % 2 == 0]\nprint(squares)",
+                output = "[4, 16]",
+                codeExplanation = "Цикл перебирает числа, условие оставляет только чётные, а выражение вычисляет квадрат каждого оставшегося числа.",
+                question = "Что делает if внутри генератора списка?",
+                options = listOf(AnswerOption("a", "Оставляет элементы, для которых условие истинно"), AnswerOption("b", "Останавливает Python"), AnswerOption("c", "Сортирует список автоматически")),
+                correct = "a",
+                answerExplanation = "Фильтр if включает в новый список только элементы, прошедшие условие."
             ),
             lesson(
                 id = "core-functions-foundation",
