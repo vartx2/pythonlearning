@@ -10,7 +10,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
             """
             CREATE TABLE IF NOT EXISTS study_days (
                 dateKey TEXT NOT NULL,
-                studyMinutes INTEGER NOT NULL DEFAULT 0,
+                studyMinutes INTEGER NOT NULL,
                 lastActivityAtEpochMillis INTEGER NOT NULL,
                 PRIMARY KEY(dateKey)
             )
