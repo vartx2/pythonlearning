@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.pythonlearning.app.data.content.StarterCourse
+import com.pythonlearning.app.data.content.StarterPlacementAssessment
 import com.pythonlearning.app.data.local.DatabaseProvider
 import com.pythonlearning.app.data.local.RoomProgressRepository
 import com.pythonlearning.app.data.local.UserPreferences
