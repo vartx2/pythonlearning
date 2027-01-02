@@ -20,19 +20,29 @@ class SpecializationCurriculumTest {
                 "${specialization.id}: ${validation.errors.joinToString { it.message }}",
                 validation.isValid
             )
-            assertEquals(2, course.modules.size)
-            assertEquals(3, course.modules.last().lessons.size)
+            assertEquals(3, course.modules.size)
+            assertEquals(5, course.modules[1].lessons.size)
+            assertEquals(3, course.modules[2].lessons.size)
         }
     }
 
     @Test
     fun specializationLessonsUnlockInSequenceAfterSharedFoundations() {
         val course = StarterCourse.course.withSpecialization(Specialization.GAMES)
-        val foundationsCompleted = course.modules.first().lessons.associate {
+        val starterCompleted = course.modules.first().lessons.associate {
             it.id to LessonProgressSnapshot(completed = true, bestScore = 100)
         }
+        val beforeCore = CourseProgression.evaluate(course, starterCompleted)
+        val shared = beforeCore.modules[1].lessons
+        assertEquals(LessonAvailability.AVAILABLE, shared.first().availability)
+        assertEquals(LessonAvailability.LOCKED, shared[1].availability)
+
+        val sharedCompleted = course.modules[1].lessons.associate {
+            it.id to LessonProgressSnapshot(completed = true, bestScore = 100)
+        }
+        val foundationsCompleted = starterCompleted + sharedCompleted
         val first = CourseProgression.evaluate(course, foundationsCompleted)
-        val specialized = first.modules.last().lessons
+        val specialized = first.modules[2].lessons
         assertEquals(LessonAvailability.AVAILABLE, specialized[0].availability)
         assertEquals(LessonAvailability.LOCKED, specialized[1].availability)
         assertEquals(LessonAvailability.LOCKED, specialized[2].availability)
@@ -41,8 +51,8 @@ class SpecializationCurriculumTest {
             course,
             foundationsCompleted + (specialized[0].lessonId to LessonProgressSnapshot(completed = true, bestScore = 90))
         )
-        assertEquals(LessonAvailability.COMPLETED, second.modules.last().lessons[0].availability)
-        assertEquals(LessonAvailability.AVAILABLE, second.modules.last().lessons[1].availability)
-        assertEquals(LessonAvailability.LOCKED, second.modules.last().lessons[2].availability)
+        assertEquals(LessonAvailability.COMPLETED, second.modules[2].lessons[0].availability)
+        assertEquals(LessonAvailability.AVAILABLE, second.modules[2].lessons[1].availability)
+        assertEquals(LessonAvailability.LOCKED, second.modules[2].lessons[2].availability)
     }
 }
