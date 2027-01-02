@@ -44,7 +44,7 @@ private fun AppRoot(repository: RoomProgressRepository, preferences: UserPrefere
     val settings by preferences.settings.collectAsState(initial = UserSettings())
     val density = LocalDensity.current
     val slate = settings.accentThemeId == "slate"
-    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = density.fontScale * settings.fontScalePercent / 100f)) {
+    CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * settings.fontScalePercent / 100f)) {
         MaterialTheme(colorScheme = darkColorScheme(
             primary = if (slate) Color(0xFFB7D9ED) else Accent,
             onPrimary = Color(0xFF101214),
