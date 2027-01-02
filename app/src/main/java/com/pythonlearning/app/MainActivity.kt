@@ -33,10 +33,12 @@ import com.pythonlearning.app.domain.model.*
 import com.pythonlearning.app.domain.progress.*
 import kotlinx.coroutines.launch
 
-private val AppBackground = Color(0xFF101214)
-private val Panel = Color(0xFF1B1F22)
-private val Accent = Color(0xFFE5E8E8)
-private val Muted = Color(0xFFA8B0B3)
+private val AppBackground = Color(0xFF080808)
+private val Panel = Color(0xFF171717)
+private val PanelElevated = Color(0xFF202020)
+private val Accent = Color(0xFFFFFFFF)
+private val Muted = Color(0xFF9A9A9A)
+private val Hairline = Color(0xFF303030)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,12 +57,10 @@ private fun AppRoot(repository: RoomProgressRepository, preferences: UserPrefere
     val slate = settings.accentThemeId == "slate"
     CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * settings.fontScalePercent / 100f)) {
         MaterialTheme(colorScheme = darkColorScheme(
-            primary = if (slate) Color(0xFFB7D9ED) else Accent,
-            onPrimary = Color(0xFF101214),
-            background = if (slate) Color(0xFF0D1820) else AppBackground,
-            surface = if (slate) Color(0xFF172631) else Panel,
-            onSurface = Accent, onBackground = Accent, secondary = Color(0xFFB7C1C4)
-        )) { LearningApp(repository, preferences, settings) }
+            primary = Accent, onPrimary = Color(0xFF080808), background = AppBackground, surface = Panel,
+            onSurface = Accent, onBackground = Accent, secondary = Muted, surfaceVariant = PanelElevated,
+            onSurfaceVariant = Muted, outline = Hairline
+        ), shapes = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp))) { LearningApp(repository, preferences, settings) }
     }
 }
 @Composable
@@ -94,22 +94,19 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                     onBack = { selectedLessonId = null }
                 )
             } else {
-                Text("PYTHONLEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Text("Твой путь в Python", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("От первых команд до настоящих проектов.", color = Muted)
+                Text("PYTHON  /  LEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("Освой Python.\nСоздавай больше.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, lineHeight = 39.sp)
+                Text("От первых строк кода до собственных проектов.", color = Muted, style = MaterialTheme.typography.bodyLarge)
                 OutlinedButton(
                     onClick = { selectedTab = "Настройки" },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Направление: \${selectedSpecialization.title} · Изменить")
+                    Text("Направление: ${selectedSpecialization.title} · Изменить", fontWeight = FontWeight.Bold)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEach { tab ->
-                        FilterChip(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            label = { Text(tab) }
-                        )
+                        FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab, fontWeight = FontWeight.SemiBold) }, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedTab == tab) Accent else Hairline), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Accent, selectedLabelColor = Color.Black, labelColor = Muted, containerColor = Color.Transparent))
                     }
                 }
                 when (selectedTab) {
@@ -244,15 +241,16 @@ private fun SpecializationOnboarding(preferences: UserPreferences) {
 
 @Composable
 private fun CourseMap(course: Course, summary: CourseProgressSummary, specialization: Specialization, onOpenLesson: (String) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (specialization == Specialization.CORE) "Python с нуля" else "Общие основы Python", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Card(colors = CardDefaults.cardColors(containerColor = PanelElevated), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("ТВОЙ ПРОГРЕСС", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text(if (specialization == Specialization.CORE) "Python с нуля" else "Общие основы Python", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             Text("${summary.completedLessons} из ${summary.totalLessons} уроков завершено", color = Muted)
             LinearProgressIndicator(
                 progress = { summary.progressPercent / 100f },
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary,
-                trackColor = Color(0xFF394044)
+                trackColor = Hairline
             )
             Text("${summary.progressPercent}% курса", color = Muted, style = MaterialTheme.typography.labelMedium)
         }
@@ -268,19 +266,15 @@ private fun CourseMap(course: Course, summary: CourseProgressSummary, specializa
                     LessonAvailability.COMPLETED -> "Завершён · ${lesson.bestScore}%"
                     LessonAvailability.MASTERED -> "Освоен · ${lesson.bestScore}%"
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(title, fontWeight = FontWeight.SemiBold)
                             Text(status, color = Muted, style = MaterialTheme.typography.bodySmall)
                         }
-                        Button(
-                            onClick = { onOpenLesson(lesson.lessonId) },
-                            enabled = lesson.availability != LessonAvailability.LOCKED
-                        ) { Text(if (lesson.availability == LessonAvailability.LOCKED) "Закрыт" else "Открыть") }
+                        Button(onClick = { onOpenLesson(lesson.lessonId) }, enabled = lesson.availability != LessonAvailability.LOCKED, shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black, disabledContainerColor = Color(0xFF292929), disabledContentColor = Muted)) { Text(if (lesson.availability == LessonAvailability.LOCKED) "Закрыт" else "Начать", fontWeight = FontWeight.Bold) }
                     }
                 }
             }
