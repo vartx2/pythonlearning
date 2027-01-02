@@ -21,7 +21,7 @@ class SpecializationCurriculumTest {
                 validation.isValid
             )
             assertEquals(3, course.modules.size)
-            assertEquals(5, course.modules[1].lessons.size)
+            assertEquals(9, course.modules[1].lessons.size)
             assertEquals(3, course.modules[2].lessons.size)
         }
     }
