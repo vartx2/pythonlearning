@@ -2,8 +2,12 @@ package com.pythonlearning.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +40,7 @@ private val Muted = Color(0xFFA8B0B3)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         val repository = RoomProgressRepository(DatabaseProvider.get(applicationContext).progressDao())
         val preferences = UserPreferences(applicationContext)
         setContent { AppRoot(repository, preferences) }
@@ -71,7 +76,11 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
     val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
     val selectedLesson = course.modules.flatMap { it.lessons }.firstOrNull { it.id == selectedLessonId }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
+        if (settings.selectedSpecializationId == null) {
+            SpecializationOnboarding(preferences)
+            return@Surface
+        }
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -110,6 +119,61 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
             Spacer(Modifier.height(8.dp))
             Text("Учебный фундамент · версия 0.1", color = Muted, style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+
+@Composable
+private fun SpecializationOnboarding(preferences: UserPreferences) {
+    val scope = rememberCoroutineScope()
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    val options = listOf(
+        Specialization.CORE to ("⌘" to "Фундаментальное изучение языка."),
+        Specialization.GAMES to ("◈" to "Создание игр, механик и игровых систем."),
+        Specialization.BACKEND to ("◎" to "Сайты, серверы, HTTP и API."),
+        Specialization.DATA to ("▥" to "Обработка данных, таблицы и визуализация."),
+        Specialization.AI to ("✳" to "Машинное обучение и нейросети."),
+        Specialization.AUTOMATION to ("⚙" to "Скрипты, боты и автоматизация задач."),
+        Specialization.BOTS to ("◇" to "Чат-боты и интеграции с сервисами."),
+        Specialization.SECURITY to ("⬡" to "Сети и безопасная разработка."),
+        Specialization.DESKTOP to ("▣" to "Приложения для компьютера."),
+        Specialization.NETWORKS to ("⌁" to "Сетевые протоколы и взаимодействие систем.")
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("PYTHONLEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Text("Выбери своё направление.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        Text("Сначала ты освоишь основы Python. Затем программа обучения и проекты будут адаптированы под выбранную специализацию.", color = Muted, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        options.forEach { (specialization, visual) ->
+            val selected = selectedId == specialization.id
+            Card(
+                modifier = Modifier.fillMaxWidth()
+                    .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else Color(0xFF34383B), RoundedCornerShape(18.dp))
+                    .clickable { selectedId = specialization.id },
+                colors = CardDefaults.cardColors(containerColor = if (selected) Color(0xFF303035) else MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(visual.first, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.width(54.dp), color = MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(specialization.title, fontWeight = FontWeight.SemiBold)
+                        Text(visual.second, color = Muted, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (selected) Text("✓", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        Button(
+            onClick = { selectedId?.let { id -> scope.launch { preferences.selectSpecialization(id) } } },
+            enabled = selectedId != null,
+            modifier = Modifier.fillMaxWidth().height(58.dp),
+            shape = RoundedCornerShape(18.dp)
+        ) { Text("Продолжить", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        Text("Направление можно изменить в настройках. Основы Python останутся общей частью обучения.", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
