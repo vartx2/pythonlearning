@@ -22,11 +22,13 @@ Native Android application for learning Python from absolute beginner to advance
 - Six starter achievements with deterministic unlock rules.
 - DataStore preferences for specialization, theme, font scale and reminder preference.
 - Initial UI: learning map, lesson reader, practice, statistics, achievements, settings and placement test.
-- Six beginner lessons: programming basics, print(), variables, data types, arithmetic and if/else.
+- Six first-step lessons plus five shared Python foundation lessons: loops, lists, dictionaries/sets, functions, and exception handling.
+- Ten specialization tracks, each with a separate ordered starter curriculum that unlocks only after the shared foundations.
+- Specialized lesson examples, expected outputs, exercises and common-mistake guidance.
 - GitHub Actions unit-test and debug-APK pipeline.
 
 ## Not yet complete
-- Full course from beginner to professional level and all specialization curricula.
+- Expand each specialization from its starter sequence into a complete beginner-to-professional curriculum with projects and assessments.
 - Full exercise set: drag/token bank, ordering, fill-in-the-blanks and other planned formats.
 - Onboarding flow and full specialization-specific maps.
 - Real reminder scheduling (the preference is currently stored only).
