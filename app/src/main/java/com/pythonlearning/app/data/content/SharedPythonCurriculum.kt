@@ -78,7 +78,11 @@ object SharedPythonCurriculum {
                 correct = "a",
                 answerExplanation = "ValueError возникает, когда тип объекта подходит для операции, но само значение имеет неподходящий формат."
             )
-        )
+        ).let { lessons ->
+            lessons.mapIndexed { index, item ->
+                item.copy(prerequisites = listOf(if (index == 0) "conditions-if-else" else lessons[index - 1].id))
+            }
+        }
     )
 
     private fun lesson(
