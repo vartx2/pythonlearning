@@ -540,7 +540,7 @@ private fun LessonScreen(
     TextButton(onClick = onBack) { Text("← Назад к карте") }
     Text(lesson.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(lesson.goal, color = Muted)
-    lesson.blocks.forEach { block ->
+    lesson.blocks.filterNot { it is LessonBlock.CommonMistake }.forEach { block ->
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (block) {
