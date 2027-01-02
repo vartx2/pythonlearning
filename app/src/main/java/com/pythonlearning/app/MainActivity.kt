@@ -602,6 +602,8 @@ private fun LessonScreen(
                         Text("Выбери все подходящие варианты.", color = Muted)
                         exercise.options.forEach { option ->
                             val selected = option.id in answers[exercise.id].orEmpty().split(",").filter { it.isNotBlank() }
+                            val result = checked[exercise.id]
+                            val correctOption = option.id in exercise.correctOptionIds
                             FilterChip(
                                 selected = selected,
                                 onClick = {
@@ -617,8 +619,17 @@ private fun LessonScreen(
                                         } else checked.remove(exercise.id)
                                     }
                                 },
+                                enabled = !completed,
                                 label = { Text(option.text) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = when {
+                                        result != null && correctOption -> Color(0xFF245D3B)
+                                        result == false && selected && !correctOption -> Color(0xFF6A2929)
+                                        else -> PanelElevated
+                                    },
+                                    selectedLabelColor = Color.White
+                                )
                             )
                         }
                     }
