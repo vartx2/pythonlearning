@@ -342,7 +342,7 @@ private fun LessonScreen(
                         checked[exercise.id] = correct
                         scope.launch { repository.recordAttempt(exercise.id, lesson.id, answer, correct) }
                     },
-                    enabled = !checked.containsKey(exercise.id) && !answers[exercise.id].isNullOrBlank(),
+                    enabled = !answers[exercise.id].isNullOrBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Проверить ответ") }
                 checked[exercise.id]?.let { correct ->
