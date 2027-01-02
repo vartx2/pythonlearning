@@ -138,7 +138,7 @@ private fun CourseMap(summary: CourseProgressSummary, onOpenLesson: (String) -> 
                     LessonAvailability.COMPLETED -> "Завершён · ${lesson.bestScore}%"
                     LessonAvailability.MASTERED -> "Освоен · ${lesson.bestScore}%"
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         Modifier.fillMaxWidth().padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -174,7 +174,7 @@ private fun StatisticsScreen(stats: LearningStatistics) {
     values.chunked(2).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             pair.forEach { (label, value) ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.weight(1f)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.weight(1f)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -190,7 +190,7 @@ private fun StatisticsScreen(stats: LearningStatistics) {
 private fun AchievementsScreen(stats: LearningStatistics) {
     Text("Достижения", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     LearningAchievements.evaluate(stats).forEach { item ->
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     Text(item.achievement.title, fontWeight = FontWeight.SemiBold)
@@ -200,7 +200,7 @@ private fun AchievementsScreen(stats: LearningStatistics) {
                 LinearProgressIndicator(
                     progress = { item.progressPercent / 100f },
                     modifier = Modifier.fillMaxWidth(),
-                    color = Accent,
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = Color(0xFF394044)
                 )
             }
@@ -257,7 +257,7 @@ private fun LessonScreen(
     Text(lesson.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Text(lesson.goal, color = Muted)
     lesson.blocks.forEach { block ->
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (block) {
                     is LessonBlock.Explanation -> {
@@ -266,7 +266,7 @@ private fun LessonScreen(
                     }
                     is LessonBlock.CodeExample -> {
                         Text(block.heading, fontWeight = FontWeight.SemiBold)
-                        Text(block.code, color = Accent, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                        Text(block.code, color = MaterialTheme.colorScheme.primary, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                         Text("Результат: ${block.expectedOutput}", color = Muted)
                         Text(block.explanation)
                     }
@@ -281,7 +281,7 @@ private fun LessonScreen(
         }
     }
     lesson.exercises.forEachIndexed { index, exercise ->
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("ПРАКТИКА ${index + 1}", color = Muted, style = MaterialTheme.typography.labelMedium)
                 Text(exercise.instruction, fontWeight = FontWeight.SemiBold)
