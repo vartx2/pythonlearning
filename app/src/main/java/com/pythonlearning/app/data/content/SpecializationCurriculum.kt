@@ -19,6 +19,9 @@ fun Course.withSpecialization(specialization: Specialization): Course {
         Specialization.NETWORKS -> networkLessons()
         Specialization.SECURITY -> securityLessons()
     }
+    val sequencedLessons = lessons.mapIndexed { index, item ->
+        item.copy(prerequisites = listOf(if (index == 0) "conditions-if-else" else lessons[index - 1].id))
+    }
     val module = LearningModule(
         id = "specialization-${specialization.id}",
         title = when (specialization) {
