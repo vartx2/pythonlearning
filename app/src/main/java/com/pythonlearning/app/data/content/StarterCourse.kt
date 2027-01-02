@@ -36,9 +36,7 @@ object StarterCourse {
                         Exercise.BuildCode("print-build-01", "Собери команду, которая выведет слово Привет.", listOf("print", "(", "\"Привет\"", ")"), listOf(listOf("print", "(", "\"Привет\"", ")")), "Имя функции пишется перед скобками, текст помещается внутрь кавычек."),
                         Exercise.PredictOutput("print-output-01", "Что появится на экране?", "print(\"Python\")", listOf("Python"), "print() выводит содержимое строки без кавычек.")
                     )
-                )
-
-            ),
+                ),
             Lesson(
                 id = "variables-and-assignment", title = "Переменные и присваивание",
                 goal = "Научиться сохранять значения в переменных и понимать знак =.",
