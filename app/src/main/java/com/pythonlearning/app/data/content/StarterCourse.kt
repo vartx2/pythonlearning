@@ -19,7 +19,7 @@ object StarterCourse {
                         LessonBlock.CommonMistake("print Привет", "print(\"Привет\") — нужны круглые скобки и кавычки вокруг текста.")
                     ),
                     exercises = listOf(
-                        Exercise.BuildCode("print-build-01", "Собери команду, которая выведет слово Привет.", listOf("print", "(", "\"Привет\"", ")"), listOf(listOf("print", "(", "\"Привет\"", ")")), "Имя функции пишется перед скобками, текст помещается внутрь кавычек."),
+                        Exercise.BuildCode("print-build-01", "Собери команду, которая выведет слово Привет.", listOf("print", "(", "\"Привет\"", ")", "println", "[", "]", ";"), listOf(listOf("print", "(", "\"Привет\"", ")")), "Имя функции пишется перед скобками, текст помещается внутрь кавычек."),
                         Exercise.PredictOutput("print-output-01", "Что появится на экране?", "print(\"Python\")", listOf("Python"), "print() выводит содержимое строки без кавычек.")
                     )
                 ),
