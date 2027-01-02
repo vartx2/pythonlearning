@@ -86,46 +86,85 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
             return@Surface
         }
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (selectedLesson != null) {
-                LessonScreen(
-                    lesson = selectedLesson,
-                    repository = repository,
-                    onBack = { selectedLessonId = null }
-                )
-            } else {
-                Text("PYTHON  /  LEARNING", color = Muted, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Освой Python.\nСоздавай больше.", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, lineHeight = 39.sp)
-                Text("От первых строк кода до собственных проектов.", color = Muted, style = MaterialTheme.typography.bodyLarge)
-                OutlinedButton(
-                    onClick = { selectedTab = "Настройки" },
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Направление: ${selectedSpecialization.title} · Изменить", fontWeight = FontWeight.Bold)
+                    LessonScreen(
+                        lesson = selectedLesson,
+                        repository = repository,
+                        onBack = { selectedLessonId = null }
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEach { tab ->
-                        FilterChip(selected = selectedTab == tab, onClick = { selectedTab = tab }, label = { Text(tab, fontWeight = FontWeight.SemiBold) }, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedTab == tab) Accent else Hairline), colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Accent, selectedLabelColor = Color.Black, labelColor = Muted, containerColor = Color.Transparent))
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("PYTHON  /  LEARNING", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                        Text("Освой Python", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Text("${summary.progressPercent}%", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("${selectedSpecialization.title}", color = Muted, style = MaterialTheme.typography.labelMedium)
+                    TextButton(onClick = { selectedTab = "Настройки" }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                        Text("Сменить направление")
                     }
                 }
-                when (selectedTab) {
-                    "Карта" -> CourseMap(
-                        course = course,
-                        summary = summary,
-                        specialization = selectedSpecialization,
-                        onOpenLesson = { selectedLessonId = it }
-                    )
-                    "Тест уровня" -> PlacementScreen(repository, onBack = { selectedTab = "Карта" })
-                    "Статистика" -> StatisticsScreen(statistics)
-                    "Достижения" -> AchievementsScreen(statistics)
-                    "Настройки" -> SettingsScreen(settings, preferences)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (selectedTab) {
+                        "Карта" -> CourseMap(
+                            course = course,
+                            summary = summary,
+                            specialization = selectedSpecialization,
+                            onOpenLesson = { selectedLessonId = it }
+                        )
+                        "Тест уровня" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PlacementScreen(repository, onBack = { selectedTab = "Карта" })
+                        }
+                        "Статистика" -> StatisticsScreen(statistics)
+                        "Достижения" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AchievementsScreen(statistics)
+                        }
+                        "Настройки" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SettingsScreen(settings, preferences)
+                        }
+                    }
+                }
+                NavigationBar(
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    containerColor = AppBackground,
+                    tonalElevation = 0.dp
+                ) {
+                    listOf("Карта", "Тест уровня", "Статистика", "Достижения", "Настройки").forEachIndexed { index, tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab,
+                            onClick = { selectedTab = tab },
+                            icon = { Text(listOf("⌂", "✓", "▥", "★", "⚙")[index], fontSize = 17.sp) },
+                            label = { Text(listOf("Карта", "Тест", "Статистика", "Награды", "Профиль")[index], fontSize = 9.sp, maxLines = 1) },
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Color.Black,
+                                selectedTextColor = Accent,
+                                indicatorColor = Accent,
+                                unselectedIconColor = Muted,
+                                unselectedTextColor = Muted
+                            )
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("Учебный фундамент · версия 0.1", color = Muted, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -239,57 +278,82 @@ private fun SpecializationOnboarding(preferences: UserPreferences) {
 
 @Composable
 private fun CourseMap(course: Course, summary: CourseProgressSummary, specialization: Specialization, onOpenLesson: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = PanelElevated), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("ТВОЙ МАРШРУТ", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text(if (specialization == Specialization.CORE) "Основы Python" else "Python · ${specialization.title}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Text("${summary.progressPercent}%", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-                }
-                LinearProgressIndicator(progress = { summary.progressPercent / 100f }, modifier = Modifier.fillMaxWidth().height(7.dp), color = Accent, trackColor = Hairline)
-                Text("${summary.completedLessons} / ${summary.totalLessons} уроков", color = Muted, style = MaterialTheme.typography.labelSmall)
-            }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            Text(
+                if (specialization == Specialization.CORE) "Основы Python" else "Python · ${specialization.title}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text("${summary.progressPercent}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         }
+        LinearProgressIndicator(
+            progress = { summary.progressPercent / 100f },
+            modifier = Modifier.fillMaxWidth().height(5.dp),
+            color = Accent,
+            trackColor = Hairline
+        )
+        Text("${summary.completedLessons} из ${summary.totalLessons} уроков завершено", color = Muted, style = MaterialTheme.typography.labelSmall)
         summary.modules.forEachIndexed { index, module ->
-            Text("ЭТАП ${index + 1}  /  ${course.modules.firstOrNull { it.id == module.moduleId }?.title ?: module.moduleId}", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            module.lessons.chunked(2).forEachIndexed { rowIndex, pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEachIndexed { colIndex, lesson ->
+            Text(
+                "0${index + 1}  /  ${course.modules.firstOrNull { it.id == module.moduleId }?.title ?: module.moduleId}",
+                color = Muted,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.7.sp
+            )
+            module.lessons.chunked(3).forEachIndexed { rowIndex, row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEachIndexed { colIndex, lesson ->
                         val title = course.modules.flatMap { it.lessons }.firstOrNull { it.id == lesson.lessonId }?.title ?: lesson.lessonId
                         val unlocked = lesson.availability != LessonAvailability.LOCKED
                         val completed = lesson.availability == LessonAvailability.COMPLETED || lesson.availability == LessonAvailability.MASTERED
                         Card(
-                            modifier = Modifier.weight(1f).height(102.dp)
-                                .border(if (unlocked && !completed) 1.5.dp else 1.dp, if (unlocked && !completed) Color.White else Hairline, RoundedCornerShape(18.dp))
+                            modifier = Modifier.weight(1f).height(54.dp)
+                                .border(
+                                    if (unlocked && !completed) 1.dp else 0.7.dp,
+                                    if (unlocked && !completed) Accent else Hairline,
+                                    RoundedCornerShape(13.dp)
+                                )
                                 .clickable(enabled = unlocked) { onOpenLesson(lesson.lessonId) },
-                            colors = CardDefaults.cardColors(containerColor = if (completed) Color(0xFF292929) else Panel),
-                            shape = RoundedCornerShape(18.dp)
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (completed) PanelElevated else Panel
+                            ),
+                            shape = RoundedCornerShape(13.dp)
                         ) {
-                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Column(
+                                Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("${index + 1}.${rowIndex * 2 + colIndex + 1}", color = Muted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                    Text(if (completed) "✓" else if (unlocked) "▶" else "·", color = if (unlocked) Accent else Muted, fontWeight = FontWeight.Black)
+                                    Text("${rowIndex * 3 + colIndex + 1}", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        if (completed) "✓" else if (unlocked) "›" else "·",
+                                        color = if (unlocked) Accent else Muted,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                 }
-                                Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 15.sp)
-                                Text(if (completed) "Пройдено" else if (unlocked) "Начать" else "Закрыто", color = Muted, style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    title,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    lineHeight = 11.sp
+                                )
                             }
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-                if (rowIndex < (module.lessons.size + 1) / 2 - 1) {
-                    Box(Modifier.fillMaxWidth().height(8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Box(Modifier.width(2.dp).height(8.dp).background(Hairline))
-                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
 }
-
 @Composable
 private fun PlacementScreen(repository: RoomProgressRepository, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
