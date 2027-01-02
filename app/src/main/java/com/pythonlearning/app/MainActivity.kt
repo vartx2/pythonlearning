@@ -2,6 +2,7 @@ package com.pythonlearning.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -78,7 +79,15 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
     val snapshots = savedProgress.associate { it.lessonId to LessonProgressSnapshot(it.completed, it.bestScore) }
     val summary = remember(savedProgress) { CourseProgression.evaluate(course, snapshots) }
     val lessonStates = summary.modules.flatMap { it.lessons }.associateBy { it.lessonId }
-    val selectedLesson = course.modules.flatMap { it.lessons }.firstOrNull { it.id == selectedLessonId }
+    val orderedLessons = course.modules.sortedBy { it.stage }.flatMap { it.lessons }
+    val selectedLessonIndex = orderedLessons.indexOfFirst { it.id == selectedLessonId }
+    val selectedLesson = orderedLessons.getOrNull(selectedLessonIndex)
+    BackHandler(enabled = true) {
+        when {
+            selectedLessonId != null -> selectedLessonId = null
+            selectedTab != "Карта" -> selectedTab = "Карта"
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = MaterialTheme.colorScheme.background) {
         if (settings.selectedSpecializationId == null) {
@@ -97,7 +106,9 @@ private fun LearningApp(repository: RoomProgressRepository, preferences: UserPre
                     LessonScreen(
                         lesson = selectedLesson,
                         repository = repository,
-                        onBack = { selectedLessonId = null }
+                        onBack = { selectedLessonId = null },
+                        onNextLesson = { selectedLessonId = orderedLessons.getOrNull(selectedLessonIndex + 1)?.id },
+                        hasNextLesson = selectedLessonIndex >= 0 && selectedLessonIndex < orderedLessons.lastIndex
                     )
                 }
             } else {
